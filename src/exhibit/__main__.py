@@ -1,6 +1,9 @@
 import argparse
+from pathlib import Path
 
 from exhibit.evaluate import METRICS, RETRIEVAL_METHODS, Config, evaluate, load_corpus, load_golden_set
+from exhibit.fetch import run_fetch
+from exhibit.mining import run_mine
 
 
 def run_evaluate(args):
@@ -27,6 +30,20 @@ def main(argv=None):
     evaluate_command.add_argument("--chunk-size", type=int, default=1000, help="characters per chunk")
     evaluate_command.add_argument("--retrieval", choices=RETRIEVAL_METHODS, default="keyword")
     evaluate_command.set_defaults(run=run_evaluate)
+
+    fetch_command = subcommands.add_parser("fetch", help="download opinions and verify them against a manifest")
+    fetch_command.add_argument("--data-dir", type=Path, default=Path("data"), help="where downloads are kept")
+    fetch_command.add_argument("--manifest", type=Path, help="opinions to fetch (default: DATA_DIR/manifest.json)")
+    fetch_command.add_argument("--volumes", type=int, nargs=2, metavar=("FIRST", "LAST"),
+                               help="also fetch what mining these F.3d volumes needs, and add it to the manifest")
+    fetch_command.set_defaults(run=run_fetch)
+
+    mine_command = subcommands.add_parser("mine", help="mine candidates from citing opinions already fetched")
+    mine_command.add_argument("--data-dir", type=Path, default=Path("data"), help="where downloads are kept")
+    mine_command.add_argument("--volumes", type=int, nargs=2, metavar=("FIRST", "LAST"), default=(800, 803),
+                              help="F.3d volumes the citing opinions come from")
+    mine_command.add_argument("--out", type=Path, default=Path("golden/candidates.jsonl"))
+    mine_command.set_defaults(run=run_mine)
 
     args = parser.parse_args(argv)
     args.run(args)
