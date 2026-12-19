@@ -13,10 +13,13 @@ Design is finished and approved (2026-12-19). No product code exists yet. The wo
 
 ## How to work
 
-1. Start a session in this folder and load the `ponytail` skill.
-2. `/implement` one ticket (it drives `/tdd` and `/code-review`), then `/clear` before the next.
-3. Work the frontier: a ticket is ready when every issue blocking it is closed.
-4. `/retro` after ticket 12.
+The build is run from Paradev. The repo is the Paradev project `exhibit` (project id `4b5a664b-6579-464c-9216-41ae16263c7b`).
+
+- An **orchestrator** session (workspace "Exhibit orchestrator", on the project's own checkout) owns the ticket list. It writes no product code. It uses the `paradev:orchestrate` skill to start one worker per ticket, each in its own worktree workspace and branch, checks each worker's evidence, and merges.
+- A **worker** implements one ticket with the `ponytail` and mattpocock `implement` skills (which drive `tdd` and `code-review`), opens a pull request that closes its issue, and does not merge.
+- Work the frontier: a ticket is ready when every issue blocking it is closed. Tickets that touch different parts of the code may run in parallel in separate workspaces.
+- **Merging:** the orchestrator may squash-merge a worker's pull request into `main` once it has itself run the tests on that branch and checked every acceptance criterion against real output. No force-pushes, no direct commits of product code to `main`.
+- `/retro` after ticket 12.
 
 ## Things the next session should know
 
