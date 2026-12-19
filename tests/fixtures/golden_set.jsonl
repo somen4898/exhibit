@@ -1,0 +1,4 @@
+{"id": "deposit-deadline", "query": "How long does a landlord have to return a tenant's security deposit?", "category": "rule", "gold_spans": [{"opinion_id": "harbor-v-finch", "start": 26, "end": 168}, {"opinion_id": "in-re-tidewater-lofts", "start": 23, "end": 132}]}
+{"id": "late-delivery-damages", "query": "Is Quill liable for lost profits on the lighthouse lamps?", "category": "holding", "gold_spans": [{"opinion_id": "marlow-v-quill", "start": 161, "end": 304}]}
+{"id": "balloon-warrant", "query": "Did officers need a warrant to search the hot-air balloon?", "category": "holding", "gold_spans": [{"opinion_id": "state-v-pemberton", "start": 20, "end": 160}]}
+{"id": "tainted-evidence", "query": "Can unlawfully obtained proof be relied on in court?", "category": "rule", "gold_spans": [{"opinion_id": "state-v-pemberton", "start": 262, "end": 334}]}
