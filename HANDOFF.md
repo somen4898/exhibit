@@ -21,7 +21,7 @@ Design is finished and approved (2026-12-19). No product code exists yet. The wo
 ## Things the next session should know
 
 - The user is not a lawyer and not deeply technical. Explain in plain terms, make technical choices yourself, and bring them only decisions that are theirs: review work, money, and going public.
-- Tickets 03, 08, 10 and 11 need the user's time (reviewing candidates, filling holes, confirming failure causes, labelling answers).
+- The user decided the golden set is model-reviewed, not human-reviewed (ADR-0002, amended). Tickets 03, 08, 10 and 11 say they need the human reviewer; they don't. A model reviewer does that work in a separate pass, and its model id is recorded. Never write "human-reviewed" anywhere. Offer the user an optional spot check of 20 random items in ticket 03.
 - Ticket 11 spends money (about $6 estimated). Show the measured cost and get a yes first.
 - The triage labels were deliberately not created, so tickets carry no `ready-for-agent` label.
 - The repo stays private until the README and results are in place; the user decides when to flip it.

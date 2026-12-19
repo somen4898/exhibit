@@ -29,7 +29,7 @@ _Avoid_: pinpoint, page cite
 ### The golden set
 
 **Golden set**:
-The human-reviewed collection of golden items that every config is scored against.
+The reviewed collection of golden items that every config is scored against. Review is by a model, per ADR-0002.
 _Avoid_: answer key, test set, eval set, benchmark
 
 **Golden item**:
@@ -94,5 +94,9 @@ A scoring run fed random or empty results, which must score near 0%.
 The model that writes an answer from the retrieved chunks.
 
 **Judge**:
-A different model that marks each answer pass or fail on one criterion at a time.
+A different model from the generator that marks each answer pass or fail on one criterion at a time.
 _Avoid_: grader, evaluator, scorer
+
+**Reviewer**:
+The model that accepts, rewords or rejects candidates, fills holes and labels failure causes. Not the judge, and not a person.
+_Avoid_: annotator, labeller
