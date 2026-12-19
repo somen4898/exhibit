@@ -9,6 +9,14 @@ A retrieval evaluation harness for a legal research assistant: a golden set, ret
 - **It's a portfolio piece.** The README, the results table and the red-CI evidence are deliverables.
 - Look up library docs with Context7 before writing code against a library.
 
+## Workflow
+
+This project is built with the Matt Pocock engineering skills (plugin `mattpocock-skills`).
+
+- Build one ticket at a time with `implement`, which drives `tdd` (tests first, through public interfaces) and `code-review`. An agent that cannot invoke `implement` reads its `SKILL.md` in the plugin and follows it.
+- Changes to the design go through `grill-with-docs`, then `to-spec` and `to-tickets`. Terms and decisions settled along the way go into `GLOSSARY.md` and `docs/adr/` with `domain-modeling`.
+- Use `diagnosing-bugs` for anything broken, and `retro` after the last ticket.
+
 ## Agent skills
 
 ### Issue tracker
