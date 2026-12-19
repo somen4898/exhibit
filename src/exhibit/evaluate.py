@@ -14,7 +14,7 @@ METRICS = ("recall@10", "mrr@10", "ndcg@10")
 @dataclass(frozen=True)
 class Config:
     chunk_size: int
-    retrieval: str  # "keyword"
+    retrieval: str  # "keyword", "oracle" or "null"
     chunk_overlap: float = 0.15
 
 
@@ -81,16 +81,35 @@ def score(relevant_flags, relevant_total):
 
 def evaluate(config, golden_set, corpus):
     """Score a config against a golden set; return per-query results and aggregates."""
-    chunks = chunk_corpus(corpus, config.chunk_size, config.chunk_overlap)
+    for item in golden_set:
+        for span in item["gold_spans"]:
+            text = corpus.get(span["opinion_id"], "")
+            if not 0 <= span["start"] < span["end"] <= len(text):
+                raise ValueError(f"golden item {item['id']}: gold span {span} is not in the corpus")
+
+    def relevant_chunks(item):
+        return [i for i, chunk in enumerate(chunks) if is_relevant(chunk, item["gold_spans"])]
+
     if config.retrieval == "keyword":
-        search = keyword_search([chunk.text for chunk in chunks])
+        chunks = chunk_corpus(corpus, config.chunk_size, config.chunk_overlap)
+        bm25 = keyword_search([chunk.text for chunk in chunks])
+        search = lambda item: bm25(item["query"], K)
+    elif config.retrieval == "oracle":  # fed the gold spans themselves; must score 1.0
+        spans = sorted(
+            {(s["opinion_id"], s["start"], s["end"]) for item in golden_set for s in item["gold_spans"]}
+        )
+        chunks = [Chunk(o, start, end, corpus[o][start:end]) for o, start, end in spans]
+        search = lambda item: relevant_chunks(item)[:K]
+    elif config.retrieval == "null":  # returns nothing; must score 0.0
+        chunks = chunk_corpus(corpus, config.chunk_size, config.chunk_overlap)
+        search = lambda item: []
     else:
         raise ValueError(f"unknown retrieval method: {config.retrieval!r}")
 
     queries = []
     for item in golden_set:
-        relevant = [i for i, chunk in enumerate(chunks) if is_relevant(chunk, item["gold_spans"])]
-        ranked = search(item["query"], K)
+        relevant = relevant_chunks(item)
+        ranked = search(item)
         flags = [i in relevant for i in ranked]
         queries.append(
             {

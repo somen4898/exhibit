@@ -81,3 +81,31 @@ def test_two_gold_spans_are_alternatives_and_one_is_enough():
     assert query["mrr@10"] == 1.0
     # nDCG counts every relevant chunk: one of two found, 1 / (1 + 1 / log2(3)).
     assert query["ndcg@10"] == pytest.approx(0.6131, abs=1e-4)
+
+
+def test_oracle_run_scores_one():
+    result = evaluate(Config(chunk_size=200, retrieval="oracle"), GOLDEN_SET, CORPUS)
+    assert result["aggregates"] == {"queries": 4, "recall@10": 1.0, "mrr@10": 1.0, "ndcg@10": 1.0}
+    # It is fed the gold spans themselves: both alternatives for this query.
+    assert [r["chunk_id"] for r in by_id(result)["deposit-deadline"]["results"]] == [
+        "harbor-v-finch:26-168",
+        "in-re-tidewater-lofts:23-132",
+    ]
+
+
+def test_null_run_scores_zero():
+    result = evaluate(Config(chunk_size=200, retrieval="null"), GOLDEN_SET, CORPUS)
+    assert result["aggregates"] == {"queries": 4, "recall@10": 0.0, "mrr@10": 0.0, "ndcg@10": 0.0}
+
+
+def test_gold_span_outside_its_opinion_is_rejected():
+    stale = [
+        {
+            "id": "stale-offsets",
+            "query": "Did officers need a warrant?",
+            "category": "holding",
+            "gold_spans": [{"opinion_id": "state-v-pemberton", "start": 300, "end": 9000}],
+        }
+    ]
+    with pytest.raises(ValueError, match="stale-offsets"):
+        evaluate(KEYWORD, stale, CORPUS)
