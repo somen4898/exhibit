@@ -70,6 +70,10 @@ _Avoid_: passage, segment, split
 One complete search setup: chunk size, retrieval method, and whether results are reranked.
 _Avoid_: pipeline, variant, system, model
 
+**Relevant**:
+A chunk is relevant to a query when it contains at least half of the characters of any of that query's gold spans. Relevance is yes or no.
+_Avoid_: correct, matching
+
 **Hit**:
 A query for which at least one of the top results overlaps a gold span.
 _Avoid_: match, success
