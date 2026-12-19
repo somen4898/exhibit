@@ -39,7 +39,8 @@ def test_keyword_config_scores_each_query_and_the_aggregates():
     assert result["aggregates"]["queries"] == 4
     assert result["aggregates"]["recall@10"] == 0.75
     assert result["aggregates"]["mrr@10"] == 0.625
-    assert result["aggregates"]["ndcg@10"] == pytest.approx(0.5610, abs=1e-4)
+    # nDCG for the same ranks: 1, 1 / log2(3), 1 and 0.
+    assert result["aggregates"]["ndcg@10"] == pytest.approx(0.6577, abs=1e-4)
 
 
 def test_every_returned_chunk_is_the_stored_text_at_its_offsets():
@@ -49,7 +50,6 @@ def test_every_returned_chunk_is_the_stored_text_at_its_offsets():
     for chunk in returned:
         stored = CORPUS[chunk["opinion_id"]]
         assert chunk["text"] == stored[chunk["start"] : chunk["end"]]
-        assert chunk["chunk_id"] == f"{chunk['opinion_id']}:{chunk['start']}-{chunk['end']}"
 
 
 def test_gold_span_split_across_two_chunks_counts_only_in_the_chunk_holding_half():
@@ -65,7 +65,7 @@ def test_gold_span_split_across_two_chunks_counts_only_in_the_chunk_holding_half
     ]
     assert query["recall@10"] == 1.0
     assert query["mrr@10"] == 0.5
-    # One relevant chunk, at rank 2: 1 / log2(3).
+    # First relevant chunk at rank 2: 1 / log2(3).
     assert query["ndcg@10"] == pytest.approx(0.6309, abs=1e-4)
 
 
@@ -77,10 +77,8 @@ def test_two_gold_spans_are_alternatives_and_one_is_enough():
     assert [(r["chunk_id"], r["relevant"]) for r in query["results"]] == [
         ("harbor-v-finch:0-200", True)
     ]
-    assert query["recall@10"] == 1.0
-    assert query["mrr@10"] == 1.0
-    # nDCG counts every relevant chunk: one of two found, 1 / (1 + 1 / log2(3)).
-    assert query["ndcg@10"] == pytest.approx(0.6131, abs=1e-4)
+    # The alternative that was not found costs nothing.
+    assert (query["recall@10"], query["mrr@10"], query["ndcg@10"]) == (1.0, 1.0, 1.0)
 
 
 def test_oracle_run_scores_one():
@@ -109,3 +107,65 @@ def test_gold_span_outside_its_opinion_is_rejected():
     ]
     with pytest.raises(ValueError, match="stale-offsets"):
         evaluate(KEYWORD, stale, CORPUS)
+
+
+def item(query, opinion_id, start, end, id="item"):
+    spans = [{"opinion_id": opinion_id, "start": start, "end": end}]
+    return {"id": id, "query": query, "category": "rule", "gold_spans": spans}
+
+
+def test_chunk_holding_exactly_half_of_a_gold_span_is_relevant():
+    # Chunks of 10 characters start every 8: "tort lien " is 0-10 and is the
+    # only chunk containing "lien".
+    corpus = {"primer": "tort lien writ bail "}
+    golden_set = [
+        item("lien", "primer", 6, 14, id="half"),  # 4 of its 8 characters are in 0-10
+        item("lien", "primer", 6, 15, id="under-half"),  # 4 of 9
+    ]
+    queries = by_id(evaluate(Config(chunk_size=10, retrieval="keyword"), golden_set, corpus))
+
+    assert [r["chunk_id"] for r in queries["half"]["results"]] == ["primer:0-10"]
+    assert queries["half"]["recall@10"] == 1.0
+    assert queries["under-half"]["recall@10"] == 0.0
+
+
+def test_equally_scored_chunks_are_ranked_by_chunk_id():
+    same = "The ferry owner owed its passengers a duty of care."
+    corpus = {"zephyr-v-ames": same, "abbot-v-ames": same, "moss-v-ames": same}
+    golden_set = [item("ferry duty of care", "moss-v-ames", 0, len(same))]
+    (query,) = evaluate(Config(chunk_size=200, retrieval="keyword"), golden_set, corpus)["queries"]
+
+    assert [r["opinion_id"] for r in query["results"]] == [
+        "abbot-v-ames",
+        "moss-v-ames",
+        "zephyr-v-ames",
+    ]
+    assert query["mrr@10"] == 0.5
+
+
+def test_query_of_stopwords_only_returns_nothing():
+    golden_set = [item("Is this that?", "state-v-pemberton", 20, 160)]
+    (query,) = evaluate(KEYWORD, golden_set, CORPUS)["queries"]
+    assert query["results"] == []
+    assert query["recall@10"] == 0.0
+
+
+def test_offsets_count_carriage_returns_in_the_stored_text(tmp_path):
+    (tmp_path / "two-lines.txt").write_bytes(b"First line.\r\nSecond line.")
+    corpus = load_corpus(tmp_path)
+    golden_set = [item("second", "two-lines", 13, 25)]
+    (query,) = evaluate(Config(chunk_size=200, retrieval="oracle"), golden_set, corpus)["queries"]
+    assert query["results"][0]["text"] == "Second line."
+
+
+@pytest.mark.parametrize(
+    "config, golden_set",
+    [
+        (Config(chunk_size=200, retrieval="telepathy"), GOLDEN_SET),
+        (Config(chunk_size=0, retrieval="keyword"), GOLDEN_SET),
+        (KEYWORD, []),
+    ],
+)
+def test_unusable_config_or_golden_set_is_rejected(config, golden_set):
+    with pytest.raises(ValueError):
+        evaluate(config, golden_set, CORPUS)

@@ -1,6 +1,6 @@
 import argparse
 
-from exhibit.evaluate import METRICS, Config, evaluate, load_corpus, load_golden_set
+from exhibit.evaluate import METRICS, RETRIEVAL_METHODS, Config, evaluate, load_corpus, load_golden_set
 
 
 def run_evaluate(args):
@@ -25,7 +25,7 @@ def main(argv=None):
     evaluate_command.add_argument("--corpus", required=True, help="directory of <opinion id>.txt files")
     evaluate_command.add_argument("--golden-set", required=True, help="golden items, one JSON object per line")
     evaluate_command.add_argument("--chunk-size", type=int, default=1000, help="characters per chunk")
-    evaluate_command.add_argument("--retrieval", choices=["keyword", "oracle", "null"], default="keyword")
+    evaluate_command.add_argument("--retrieval", choices=RETRIEVAL_METHODS, default="keyword")
     evaluate_command.set_defaults(run=run_evaluate)
 
     args = parser.parse_args(argv)

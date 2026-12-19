@@ -9,12 +9,13 @@ from exhibit.keyword import keyword_search
 
 K = 10
 METRICS = ("recall@10", "mrr@10", "ndcg@10")
+RETRIEVAL_METHODS = ("keyword", "oracle", "null")
 
 
 @dataclass(frozen=True)
 class Config:
     chunk_size: int
-    retrieval: str  # "keyword", "oracle" or "null"
+    retrieval: str  # one of RETRIEVAL_METHODS
     chunk_overlap: float = 0.15
 
 
@@ -66,63 +67,57 @@ def is_relevant(chunk, gold_spans):
     return False
 
 
-def score(relevant_flags, relevant_total):
+def score(relevant_flags):
     """Metrics for one query from the relevance of its ranked results."""
-    gains = [1 / log2(rank + 1) for rank, hit in enumerate(relevant_flags, 1) if hit]
-    if not gains:
+    if True not in relevant_flags:
         return dict.fromkeys(METRICS, 0.0)
-    ideal = sum(1 / log2(rank + 1) for rank in range(1, min(relevant_total, K) + 1))
-    return {
-        "recall@10": 1.0,
-        "mrr@10": 1 / (relevant_flags.index(True) + 1),
-        "ndcg@10": sum(gains) / ideal,
-    }
+    # Gold spans are alternatives, so the ideal ranking is one relevant chunk
+    # at rank 1 and only the first relevant result counts towards nDCG.
+    rank = relevant_flags.index(True) + 1
+    return {"recall@10": 1.0, "mrr@10": 1 / rank, "ndcg@10": 1 / log2(rank + 1)}
 
 
 def evaluate(config, golden_set, corpus):
     """Score a config against a golden set; return per-query results and aggregates."""
+    if not golden_set:
+        raise ValueError("the golden set is empty")
     for item in golden_set:
         for span in item["gold_spans"]:
             text = corpus.get(span["opinion_id"], "")
             if not 0 <= span["start"] < span["end"] <= len(text):
                 raise ValueError(f"golden item {item['id']}: gold span {span} is not in the corpus")
 
-    def relevant_chunks(item):
-        return [i for i, chunk in enumerate(chunks) if is_relevant(chunk, item["gold_spans"])]
-
-    if config.retrieval == "keyword":
-        chunks = chunk_corpus(corpus, config.chunk_size, config.chunk_overlap)
-        bm25 = keyword_search([chunk.text for chunk in chunks])
-        search = lambda item: bm25(item["query"], K)
-    elif config.retrieval == "oracle":  # fed the gold spans themselves; must score 1.0
-        spans = sorted(
-            {(s["opinion_id"], s["start"], s["end"]) for item in golden_set for s in item["gold_spans"]}
-        )
-        chunks = [Chunk(o, start, end, corpus[o][start:end]) for o, start, end in spans]
-        search = lambda item: relevant_chunks(item)[:K]
-    elif config.retrieval == "null":  # returns nothing; must score 0.0
-        chunks = chunk_corpus(corpus, config.chunk_size, config.chunk_overlap)
-        search = lambda item: []
+    # search(golden item) -> ranked chunks
+    if config.retrieval == "oracle":  # fed the gold spans themselves; must score 1.0
+        def search(item):
+            spans = [(s["opinion_id"], s["start"], s["end"]) for s in item["gold_spans"][:K]]
+            return [Chunk(o, start, end, corpus[o][start:end]) for o, start, end in spans]
     else:
-        raise ValueError(f"unknown retrieval method: {config.retrieval!r}")
+        chunks = chunk_corpus(corpus, config.chunk_size, config.chunk_overlap)
+        if config.retrieval == "keyword":
+            bm25 = keyword_search([chunk.text for chunk in chunks])
+            search = lambda item: [chunks[i] for i in bm25(item["query"], K)]
+        elif config.retrieval == "null":  # returns nothing; must score 0.0
+            search = lambda item: []
+        else:
+            raise ValueError(f"unknown retrieval method: {config.retrieval!r}")
 
     queries = []
     for item in golden_set:
-        relevant = relevant_chunks(item)
         ranked = search(item)
-        flags = [i in relevant for i in ranked]
+        flags = [is_relevant(chunk, item["gold_spans"]) for chunk in ranked]
         queries.append(
             {
                 "id": item["id"],
                 "category": item["category"],
-                **score(flags, len(relevant)),
+                **score(flags),
                 "results": [
                     {
-                        "chunk_id": f"{chunks[i].opinion_id}:{chunks[i].start}-{chunks[i].end}",
-                        **chunks[i]._asdict(),
+                        "chunk_id": f"{chunk.opinion_id}:{chunk.start}-{chunk.end}",
+                        **chunk._asdict(),
                         "relevant": flag,
                     }
-                    for i, flag in zip(ranked, flags)
+                    for chunk, flag in zip(ranked, flags)
                 ],
             }
         )

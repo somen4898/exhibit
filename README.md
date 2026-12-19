@@ -26,3 +26,4 @@ It prints recall@10, MRR@10 and nDCG@10 for each query and over all queries. `--
 - **Chunks**: fixed character windows with 15% overlap.
 - **Keyword search**: BM25 (`bm25s`, Lucene variant, k1 = 1.5, b = 0.75) with English stopwords removed and Snowball stemming. Ties are broken by chunk id.
 - **Relevance**: a chunk is relevant if it contains at least half of the characters of any of the query's gold spans.
+- **Scoring**: a query's gold spans are alternatives, so one relevant chunk in the top 10 is enough. recall@10 is 1 or 0, MRR@10 is 1 / rank of the first relevant chunk, and nDCG@10 is 1 / log2(rank + 1) of that same chunk.

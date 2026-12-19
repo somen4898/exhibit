@@ -22,6 +22,6 @@ def test_evaluate_prints_per_query_results_and_aggregates_identically_on_every_r
 
     assert ["late-delivery-damages", "holding", "1.0000", "0.5000", "0.6309"] in lines
     assert ["tainted-evidence", "rule", "0.0000", "0.0000", "0.0000"] in lines
-    assert ["all", "4", "queries", "0.7500", "0.6250", "0.5610"] in lines
+    assert ["all", "4", "queries", "0.7500", "0.6250", "0.6577"] in lines
     # A separate process with different string hashing must print the same bytes.
     assert run_evaluate("2") == first
