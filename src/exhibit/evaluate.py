@@ -1,3 +1,4 @@
+import hashlib
 import json
 from dataclasses import asdict, dataclass
 from math import log2
@@ -26,13 +27,23 @@ class Chunk(NamedTuple):
     text: str
 
 
-def load_corpus(directory):
-    """Read a directory of <opinion id>.txt files into {opinion id: stored text}."""
+def load_corpus(directory, manifest=None):
+    """Read a directory of <opinion id>.txt files into {opinion id: stored text}.
+
+    With `manifest`, the path of a corpus manifest, read only the opinions it lists.
+    """
+    directory = Path(directory)
+    if manifest is None:
+        paths = sorted(directory.glob("*.txt"))
+    else:
+        paths = [directory / f"{opinion_id}.txt" for opinion_id in sorted(json.loads(Path(manifest).read_text()))]
     # Bytes, not read_text: newline translation would shift every offset.
-    return {
-        path.stem: path.read_bytes().decode("utf-8")
-        for path in sorted(Path(directory).glob("*.txt"))
-    }
+    return {path.stem: path.read_bytes().decode("utf-8") for path in paths}
+
+
+def manifest_hash(manifest):
+    """The sha256 of a corpus manifest file: what identifies the corpus a baseline was scored on."""
+    return hashlib.sha256(Path(manifest).read_bytes()).hexdigest()
 
 
 def load_golden_set(path):

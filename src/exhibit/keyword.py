@@ -2,15 +2,18 @@ import bm25s
 import Stemmer
 
 
+_stemmer = Stemmer.Stemmer("english")
+
+
+def tokenize(texts):
+    """The terms keyword search sees in each text: English stopwords removed, the rest stemmed."""
+    return bm25s.tokenize(
+        texts, stopwords="en", stemmer=_stemmer, return_ids=False, show_progress=False
+    )
+
+
 def keyword_search(texts):
     """Index texts with BM25 and return search(query, k) -> ranked text indexes."""
-    stemmer = Stemmer.Stemmer("english")
-
-    def tokenize(texts):
-        return bm25s.tokenize(
-            texts, stopwords="en", stemmer=stemmer, return_ids=False, show_progress=False
-        )
-
     index = bm25s.BM25(method="lucene", k1=1.5, b=0.75)
     index.index(tokenize(texts), show_progress=False)
 

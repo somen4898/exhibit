@@ -3,12 +3,15 @@ from pathlib import Path
 
 from exhibit.evaluate import METRICS, RETRIEVAL_METHODS, Config, evaluate, load_corpus, load_golden_set
 from exhibit.fetch import run_fetch
+from exhibit.golden import (
+    run_corpus_manifest, run_golden_set, run_overlap, run_record_review, run_review_sheet, run_spot_check,
+)
 from exhibit.mining import run_mine
 
 
 def run_evaluate(args):
     config = Config(chunk_size=args.chunk_size, retrieval=args.retrieval)
-    result = evaluate(config, load_golden_set(args.golden_set), load_corpus(args.corpus))
+    result = evaluate(config, load_golden_set(args.golden_set), load_corpus(args.corpus, args.manifest))
     print("config:", " ".join(f"{key}={value}" for key, value in result["config"].items()))
     rows = [("query", "category", *METRICS)]
     for query in result["queries"]:
@@ -27,6 +30,7 @@ def main(argv=None):
     evaluate_command = subcommands.add_parser("evaluate", help="score a config against a golden set")
     evaluate_command.add_argument("--corpus", required=True, help="directory of <opinion id>.txt files")
     evaluate_command.add_argument("--golden-set", required=True, help="golden items, one JSON object per line")
+    evaluate_command.add_argument("--manifest", help="corpus manifest: load only the opinions it lists")
     evaluate_command.add_argument("--chunk-size", type=int, default=1000, help="characters per chunk")
     evaluate_command.add_argument("--retrieval", choices=RETRIEVAL_METHODS, default="keyword")
     evaluate_command.set_defaults(run=run_evaluate)
@@ -44,6 +48,49 @@ def main(argv=None):
                               help="F.3d volumes the citing opinions come from")
     mine_command.add_argument("--out", type=Path, default=Path("golden/candidates.jsonl"))
     mine_command.set_defaults(run=run_mine)
+
+    sheet_command = subcommands.add_parser("review-sheet", help="print candidates for the drafter or the reviewer")
+    sheet_command.add_argument("--candidates", default="golden/candidates.jsonl")
+    sheet_command.add_argument("--corpus", required=True, help="directory of <opinion id>.txt files")
+    sheet_command.add_argument("--drafts", help="drafted queries to show, as JSONL of {id, query}")
+    sheet_command.add_argument("--batch", type=int, nargs=2, metavar=("I", "N"), default=(1, 1),
+                               help="print only batch I of N")
+    sheet_command.set_defaults(run=run_review_sheet)
+
+    record_command = subcommands.add_parser("record-review", help="read the reviewer's decisions into the review record")
+    record_command.add_argument("--candidates", default="golden/candidates.jsonl")
+    record_command.add_argument("--drafts", required=True, help="JSONL of {id, query}")
+    record_command.add_argument("--decisions", required=True, nargs="+",
+                                help="JSONL of {id, decision, query if reworded, reason if rejected}")
+    record_command.add_argument("--drafter", required=True, help="id of the model that drafted the queries")
+    record_command.add_argument("--reviewer", required=True, help="id of the model that reviewed them")
+    record_command.add_argument("--out", default="golden/review.jsonl")
+    record_command.set_defaults(run=run_record_review)
+
+    golden_command = subcommands.add_parser("golden-set", help="write the golden set from the review record")
+    golden_command.add_argument("--candidates", default="golden/candidates.jsonl")
+    golden_command.add_argument("--review", default="golden/review.jsonl")
+    golden_command.add_argument("--categories", default="golden/categories.json")
+    golden_command.add_argument("--out", default="golden/golden_set.jsonl")
+    golden_command.set_defaults(run=run_golden_set)
+
+    overlap_command = subcommands.add_parser("overlap", help="report the wording each query shares with its gold span")
+    overlap_command.add_argument("--corpus", required=True, help="directory of <opinion id>.txt files")
+    overlap_command.add_argument("--manifest", help="corpus manifest: load only the opinions it lists")
+    overlap_command.add_argument("--golden-set", default="golden/golden_set.jsonl")
+    overlap_command.set_defaults(run=run_overlap)
+
+    manifest_command = subcommands.add_parser("corpus-manifest", help="fix the corpus: write its manifest")
+    manifest_command.add_argument("--data-dir", type=Path, default=Path("data"), help="where downloads are kept")
+    manifest_command.add_argument("--golden-set", default="golden/golden_set.jsonl")
+    manifest_command.add_argument("--out", type=Path, default=Path("golden/corpus_manifest.json"))
+    manifest_command.set_defaults(run=run_corpus_manifest)
+
+    spot_command = subcommands.add_parser("spot-check", help="print random golden items for an optional check")
+    spot_command.add_argument("--candidates", default="golden/candidates.jsonl")
+    spot_command.add_argument("--corpus", required=True, help="directory of <opinion id>.txt files")
+    spot_command.add_argument("--golden-set", default="golden/golden_set.jsonl")
+    spot_command.set_defaults(run=run_spot_check)
 
     args = parser.parse_args(argv)
     args.run(args)
