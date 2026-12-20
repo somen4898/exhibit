@@ -28,6 +28,25 @@ It prints recall@10, MRR@10 and nDCG@10 for each query and over all queries. `--
 - **Relevance**: a chunk is relevant if it contains at least half of the characters of any of the query's gold spans.
 - **Scoring**: a query's gold spans are alternatives, so one relevant chunk in the top 10 is enough. recall@10 is 1 or 0, MRR@10 is 1 / rank of the first relevant chunk, and nDCG@10 is 1 / log2(rank + 1) of that same chunk.
 
+## The baseline and the gate
+
+The baseline (`golden/baseline.json`) is the committed scores of the gate config (`golden/gate_config.json`, keyword search at chunk size 1000 for now) over the whole golden set: the golden set version, the corpus manifest hash, the config, the aggregates, and each query's metrics and the rank of its first relevant chunk. Only this command writes it, and its output is committed in the same pull request as the change that moved the numbers:
+
+```
+uv run exhibit baseline --corpus DATA/opinions
+```
+
+The gate is one test that evaluates the gate config on the real corpus and compares it with the baseline. It is left out of the ordinary `uv run pytest` and fails, not skips, when the corpus is missing:
+
+```
+EXHIBIT_CORPUS=DATA/opinions uv run pytest -m gate
+```
+
+- It fails when recall@10 is more than 0.01 below the baseline (a drop of exactly 0.01 passes; hits are counted as whole numbers, so rounding cannot move the line), and prints every query that went from hit to miss or back, with its category and the old and new rank.
+- It fails with a separate message, without comparing, when the golden set version or the corpus manifest hash differs from the baseline's.
+- It is a tripwire for regressions, not evidence that one config is better than another.
+- `.github/workflows/gate.yml` runs the tests and then the gate on every pull request. The corpus is kept in the Actions cache under the hash of the corpus manifest and downloaded again when that changes; nothing else uses the network, and no paid API is called. The check to require is `gate`, which fails if the gate was skipped or did not finish.
+
 ## Golden set v1 and the corpus
 
 The golden set is model-reviewed: one model drafts a query for each mined candidate, and a different model, in a separate pass, accepts, rewords or rejects it. No person has checked the items. The drafter (`claude-fable-5-2`) and the reviewer (`claude-opus-5-5`) are different models of the same family, which is a limitation: they may share blind spots. `docs/spot-check-20.md` is an optional check of 20 random items that has not been done.
