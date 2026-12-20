@@ -7,7 +7,8 @@ from statistics import quantiles
 
 from exhibit.dense import load_embedder
 from exhibit.evaluate import (
-    BUDGET, DEPTH, METRICS, RERANK_DEPTH, Config, evaluate, load_corpus, load_golden_set, manifest_hash,
+    BUDGET, DEPTH, METRICS, RERANK_DEPTH, Chunk, Config, evaluate, is_relevant, load_corpus, load_golden_set,
+    manifest_hash,
 )
 from exhibit.rerank import load_reranker
 
@@ -34,6 +35,11 @@ LADDER = [
     ("dense, FLP + reranker, 500", Config(500, "dense", embedding_model=FLP, reranker=RERANKER), ("dense, FLP + reranker",)),
     ("dense, FLP + reranker, 2000", Config(2000, "dense", embedding_model=FLP, reranker=RERANKER), ("dense, FLP + reranker",)),
 ]
+HOLE_NOTE = (
+    "- **Hole filling:** gold spans were added by hole filling on the tuning split only. A tuning query now has "
+    "more ways to be a hit than a held-out query, so the numbers here are no longer comparable with held-out "
+    "numbers at the same strictness: the held-out split is scored on mined gold spans alone, which is a lower bound."
+)
 LADDER_NOTES = [
     "- **Added step:** \"dense, FLP + reranker\" is not in the spec's ladder. The orchestrator added it because "
     "hybrid alone scores below dense alone here, so the spec's ladder would not show the reranker on the stronger "
@@ -73,6 +79,22 @@ def _table(header, rows):
     return "\n".join("| " + " | ".join(str(cell) for cell in line) + " |" for line in lines)
 
 
+def score_ladder(ladder, golden_set, corpus, load_embedder=load_embedder, load_reranker=load_reranker,
+                 cache_dir="data/index"):
+    """Evaluate every config of `ladder` on `golden_set`: {step name: evaluate result}."""
+    results, models = {}, {}
+
+    def loaded(load, model):  # each model once, however many configs use it
+        if model and model not in models:
+            models[model] = load(model)
+        return models.get(model)
+
+    for name, config, _ in ladder:
+        results[name] = evaluate(config, golden_set, corpus, loaded(load_embedder, config.embedding_model), cache_dir,
+                                 loaded(load_reranker, config.reranker))
+    return results
+
+
 def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedder=load_embedder,
                   load_reranker=load_reranker, cache_dir="data/index", notes=()):
     """Score every config of `ladder` on the tuning split and return the report as markdown.
@@ -84,16 +106,7 @@ def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedde
     if len(versions) != 1:
         raise ValueError(f"golden items of more than one version: {sorted(versions)}")
     tuning = [item for item in golden_set if item["split"] == "tuning"]
-    results, models = {}, {}
-
-    def loaded(load, model):  # each model once, however many configs use it
-        if model and model not in models:
-            models[model] = load(model)
-        return models.get(model)
-
-    for name, config, _ in ladder:
-        results[name] = evaluate(config, tuning, corpus, loaded(load_embedder, config.embedding_model), cache_dir,
-                                 loaded(load_reranker, config.reranker))
+    results = score_ladder(ladder, tuning, corpus, load_embedder, load_reranker, cache_dir)
 
     # The best method is chosen at the ladder's own chunk size, and only it may be run at another.
     own_size = ladder[0][1].chunk_size
@@ -111,6 +124,7 @@ def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedde
         for name, _, earlier in ladder if name == best_name for compared_with in earlier
     ]
     categories = next(iter(results.values()))["categories"]
+    filled = any(span.get("source") == "hole-filling" for item in tuning for span in item["gold_spans"])
     parts = [
         "# The config ladder on the tuning split",
         "Written by `exhibit report`. Do not edit it by hand: run the command again.",
@@ -135,6 +149,7 @@ def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedde
             "other sizes; it is not a recommendation."
             + "".join(f" Its difference in recall@10 from \"{compared_with}\" is {reading}." for compared_with, reading in best_readings),
             *notes,
+            *([HOLE_NOTE] if filled else []),
         ]),
         "## Configs",
         _table(
@@ -155,6 +170,24 @@ def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedde
                 [[name, *(f"{aggregates[metric]:.4f}" for aggregates in results[name]["categories"].values())]
                  for name, _, _ in ladder],
             ),
+        ]
+
+    if filled:
+        mined = {item["id"]: [span for span in item["gold_spans"] if span.get("source") != "hole-filling"] for item in tuning}
+        rows = []
+        for name, _, _ in ladder:
+            hits = [query for query in results[name]["queries"] if query["recall@10"]]
+            on_mined = sum(any(is_relevant(Chunk(r["opinion_id"], r["start"], r["end"], ""), mined[query["id"]])
+                               for r in query["results"]) for query in hits)
+            rows.append([name, f"{on_mined / len(tuning):.4f}", f"{len(hits) / len(tuning):.4f}", len(hits) - on_mined])
+        parts += [
+            "## Hole filling",
+            f"{sum(len(item['gold_spans']) - len(mined[item['id']]) for item in tuning)} gold spans on "
+            f"{sum(len(item['gold_spans']) > len(mined[item['id']]) for item in tuning)} tuning queries were added by "
+            "hole filling. The first column of numbers scores each config on the mined gold spans alone, which is "
+            "how the held-out split is scored; the last counts the queries that are a hit only through an added "
+            "gold span.",
+            _table(["Config", "recall@10, mined gold spans only", "recall@10", "Queries gained from hole filling"], rows),
         ]
 
     parts += [
