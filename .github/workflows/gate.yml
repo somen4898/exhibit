@@ -14,7 +14,6 @@ permissions:
 
 jobs:
   tests-and-gate:
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
