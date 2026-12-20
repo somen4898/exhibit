@@ -83,13 +83,13 @@ _Avoid_: passage, segment, split
 
 **Config**:
 One complete search setup: chunk size, retrieval method (keyword, dense or hybrid), the embedding model when retrieval is dense or hybrid, and the reranker if results are reranked.
+_Avoid_: pipeline, variant, system, model
 
 **Hybrid**:
 A retrieval method that merges the results of keyword search and dense search by reciprocal rank fusion.
 
 **Reranker**:
 A model that reads a query together with each of the top results of a retrieval method and re-sorts them.
-_Avoid_: pipeline, variant, system, model
 
 **Relevant**:
 A chunk is relevant to a query when it contains at least half of the characters of any of that query's gold spans. Relevance is yes or no.
