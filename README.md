@@ -27,7 +27,7 @@ flowchart TD
         CHUNK["Chunks<br/>size 500, 1000 or 2000"] --> RETRIEVAL["Retrieval<br/>keyword, dense or hybrid"]
         RETRIEVAL --> RERANK["Reranker<br/>optional, re-sorts the top 50"]
     end
-    RERANK -->|"top 10 chunks per query"| SCORE["Scoring<br/>recall@10, MRR@10, nDCG@10,<br/>recall within 10,000 characters"]
+    RERANK -->|"ranked chunks per query"| SCORE["Scoring<br/>recall@10, MRR@10, nDCG@10,<br/>recall within 10,000 characters"]
     GS --> SCORE
     SCORE --> REPORT["Comparison report<br/>the ladder of configs, bootstrap intervals"]
     SCORE --> ERRORS["Error analysis<br/>one cause per failure"]
@@ -55,7 +55,7 @@ Nobody wrote the answers. When a court quotes an earlier opinion word for word a
 2. **Queries drafted by a model.** `claude-fable-5-2` wrote a plain-English query for each candidate from the citing sentence, without reusing the quote's wording. The median share of a query's terms that also appear in its gold span is 0.0572.
 3. **Three model reviews.** `claude-opus-5-5`, in a separate pass, rejected 49 of the 200 and passed 151. That review looked lenient, so the 151 were reviewed again with only the query and the gold span in 200 characters of context. A rule that rejected any gold span that does not make sense read alone rejected 76 of them for being fragments, which is a property of mined quotes and not an error. A third review judged those 76 on the complete sentence around the span and kept 72. Hidden decoys (a query paired with another item's span) were all rejected: 10 of 10, then 8 of 8.
 4. **Version 2.** A seeded 120 of the 151 had been taken as version 1, split into tuning and held-out within each category. The later reviews removed 8 of them: 112 golden items, 66 tuning and 46 held-out.
-5. **Hole filling, on the tuning split only.** A hole is a passage that answers a query and is not recorded as a gold span, so a config that finds it is scored as a miss. For the 55 tuning queries that some config missed, a model read the 1,209 passages the eight configs had retrieved and said 91 answered their query. A confirmation pass on the quoted text alone confirmed 81 of 91, with 20 of 20 hard negative controls rejected.
+5. **Hole filling, on the tuning split only.** A hole is a passage that answers a query and is not recorded as a gold span, so a config that finds it is scored as a miss. For the 55 tuning queries that some config missed, a model read the 1,209 passages the eight configs had retrieved and said 91 answered their query. A confirmation pass on the quoted text alone confirmed 81 of 91, with 20 of 20 hard negative controls rejected. 78 of the confirmed quotes were short enough to add.
 6. **Version 3**, the current set: the same 112 items, with 78 gold spans added to 32 tuning items. The held-out items have their mined gold spans only.
 
 The golden set is model-reviewed throughout ([ADR-0002](docs/adr/0002-golden-set-mined-from-quotes-queries-drafted-by-llm.md)). The drafter and the reviewer are different models of one family. Asked again without seeing its first verdict, the reviewer agreed with itself on 17 of 20 items; that is a model agreeing with itself minutes later, not agreement with a person.
@@ -71,23 +71,23 @@ The one check by a person: a spot check of 20 items by the repo owner, a non-law
 46 queries, scored once, after the recommended config was chosen. One query is 2.2 points of recall@10. The interval is a bootstrap 95% interval (10,000 resamples of the queries, seed 0).
 
 <!-- These rows are copied from the Configs table of docs/results/held-out-ladder.md, which `exhibit report --split held-out` writes. tests/test_readme.py fails when they differ. -->
-| Config | Chunk size | recall@10 | recall@10, 95% interval | MRR@10 | Characters retrieved | Recall within 10,000 characters |
+| Config | Chunk size | recall@10 | MRR@10 | Characters retrieved | Recall within 10,000 characters | recall@10, 95% interval |
 | --- | --- | --- | --- | --- | --- | --- |
-| keyword | 1000 | 0.1957 | [0.0870, 0.3261] | 0.0993 | 9,986 | 0.1957 |
-| dense, bge-small | 1000 | 0.3696 | [0.2391, 0.5000] | 0.2430 | 9,945 | 0.3696 |
-| dense, FLP modernbert | 1000 | 0.4783 | [0.3261, 0.6304] | 0.2343 | 9,935 | 0.4783 |
-| hybrid, FLP | 1000 | 0.3696 | [0.2391, 0.5217] | 0.1621 | 9,977 | 0.3696 |
-| hybrid, FLP + reranker | 1000 | 0.5652 | [0.4130, 0.6957] | 0.3365 | 9,982 | 0.5652 |
-| **dense, FLP + reranker** | **1000** | **0.6522** | **[0.5000, 0.7826]** | **0.3441** | **9,988** | **0.6522** |
-| dense, FLP + reranker, 500 | 500 | 0.4130 | [0.2826, 0.5652] | 0.2014 | 4,993 | 0.5000 |
-| dense, FLP + reranker, 2000 | 2000 | 0.7391 | [0.6087, 0.8696] | 0.4664 | 19,918 | 0.6739 |
+| keyword | 1000 | 0.1957 | 0.0993 | 9,986 | 0.1957 | [0.0870, 0.3261] |
+| dense, bge-small | 1000 | 0.3696 | 0.2430 | 9,945 | 0.3696 | [0.2391, 0.5000] |
+| dense, FLP modernbert | 1000 | 0.4783 | 0.2343 | 9,935 | 0.4783 | [0.3261, 0.6304] |
+| hybrid, FLP | 1000 | 0.3696 | 0.1621 | 9,977 | 0.3696 | [0.2391, 0.5217] |
+| hybrid, FLP + reranker | 1000 | 0.5652 | 0.3365 | 9,982 | 0.5652 | [0.4130, 0.6957] |
+| **dense, FLP + reranker** | **1000** | **0.6522** | **0.3441** | **9,988** | **0.6522** | **[0.5000, 0.7826]** |
+| dense, FLP + reranker, 500 | 500 | 0.4130 | 0.2014 | 4,993 | 0.5000 | [0.2826, 0.5652] |
+| dense, FLP + reranker, 2000 | 2000 | 0.7391 | 0.4664 | 19,918 | 0.6739 | [0.6087, 0.8696] |
 
 The row in bold is the recommended config. "bge-small" is `BAAI/bge-small-en-v1.5`, "FLP" is `freelawproject/modernbert-embed-base_finetune_512`, and the reranker is `BAAI/bge-reranker-v2-m3`.
 
 - **Recall within 10,000 characters** reads a query's ranked chunks in order until the next would pass 10,000 characters. It does not reward a config for returning larger chunks: the top 10 at chunk size 2000 holds 19,918 characters.
 - **These are lower bounds.** The held-out split has mined gold spans only, so a config that finds a different passage that answers the query is scored as a miss.
 - **What the steps show.** Each step is compared with an earlier one on the same queries by a paired bootstrap. Dense retrieval with the FLP model against keyword search is +0.2826, interval [+0.1522, +0.4130]. Adding the reranker to it is +0.1739, [+0.0435, +0.3261]. Both intervals exclude zero. Chunk size 2000 against 1000 is within noise: the interval is [-0.0435, +0.2174] in the top 10 and [-0.1087, +0.1522] within 10,000 characters, so no direction is claimed.
-- **Against the tuning split.** The tuning split scored on mined gold spans alone is the only tuning number these can be read against, and it is in the report beside each row. The configs fall in the same order by recall@10 on both splits. 5 of 8 steps read the same on both in the top 10; where they differ, one split is within noise and the other is not, and none points the other way.
+- **Against the tuning split.** The tuning split scored on mined gold spans alone is the only tuning number these can be read against, and it is in the report beside each row. The configs fall in the same order by recall@10 on both splits, though an order is not a finding where the steps are within noise. 5 of 8 steps read the same on both in the top 10 and 4 of 8 within 10,000 characters; where they differ, one split is within noise and the other is not, and none points the other way.
 <!-- /numbers -->
 
 MRR@10 is 1 / rank of the first relevant chunk. The reports also give nDCG@10, which here is 1 / log2(rank + 1) of that same chunk, so it carries the same information as MRR@10.
@@ -99,7 +99,7 @@ The full report, with every step, the per-category tables, the reranker's trunca
 <!-- numbers: docs/results/recommendation.md, docs/results/held-out-ladder.md, docs/results/tuning-ladder.md -->
 **Dense retrieval with the FLP model, the top 50 re-sorted by the reranker, at chunk size 1000.** The reasoning is in [`docs/results/recommendation.md`](docs/results/recommendation.md).
 
-- **The rule** was fixed before the held-out split was scored: take the highest tuning recall within 10,000 characters; a config is tied with it only if the difference is within noise in both views, the top 10 and the budget; among tied configs prefer fewer parts, then less retrieved text.
+- **The rule** was fixed before the held-out split was scored: take the highest tuning recall within 10,000 characters; a config is tied with it only if the difference is within noise in both views, the top 10 and the 10,000-character budget; among tied configs prefer fewer parts, then less retrieved text.
 - **The rule was reworded once.** Its first wording said only "within noise" and, applied literally, picked chunk size 500, which ties within the budget alone. The mismatch was caught on the tuning split, the rule was reworded the same day, and the held-out split was scored after that. It was not changed afterwards.
 - **It is not the highest number on the held-out split.** Chunk size 2000 has recall@10 0.7391 against 0.6522, and 0.6739 against 0.6522 within 10,000 characters. Both differences are within noise, as they were on the tuning split. Chunk size 2000 returns 19,918 characters in the top 10 against 9,988, and 77.7% of its reranker pairs are over the reranker's 512-token limit and are truncated. The recommendation was made before these numbers existed and it stays.
 - **What it costs.** The reranker is where the time goes: 145 s to score the 46 held-out queries on an Apple Silicon laptop, 3.1 s per query. Without it, dense retrieval with the FLP model alone has held-out recall@10 0.4783.
@@ -125,13 +125,15 @@ gate FAILED: recall@10 went from 0.4018 to 0.2589 over 112 queries; the gate all
 
 **The recommended config is gated locally, not in CI.** It was measured on a GitHub hosted runner (4 cores, no GPU): 141.7 s to embed 500 chunks and 76.5 s to score 100 reranker pairs. That projects to about 345 minutes on a full cache miss and 71 minutes whenever a change means every pair is scored again. The limits set before measuring were 90 and 30 minutes. So the recommended config has its own baseline, `golden/baseline-recommended.json` (recall@10 0.7589 over the 112 queries, computed on an Apple Silicon laptop, device `mps:0`), and a local check that takes about 8 seconds from caches.
 
+Both baselines are over all 112 queries, with the gold spans that hole filling added to the tuning items, so they are not comparable with the held-out table.
+
 Two things follow, and both are limits. Nothing enforces the local check: a change that degrades only dense retrieval or the reranker passes CI. And its baseline belongs to one machine's MPS device: on another device the embeddings are rebuilt and the hits may not match.
 <!-- /numbers -->
 
 ## Error analysis
 
 <!-- numbers: docs/results/error-analysis.md -->
-The recommended config fails 11 of the 66 tuning queries. Each failure has one cause ([`docs/results/error-analysis.md`](docs/results/error-analysis.md)):
+The recommended config fails 11 of the 66 tuning queries, scored with the gold spans that hole filling added, so this is not comparable with the held-out table. Each failure has one cause ([`docs/results/error-analysis.md`](docs/results/error-analysis.md)):
 
 | Cause | Failures |
 | --- | --- |
@@ -160,7 +162,7 @@ So no answer was generated and no answer was judged. No answer-quality number ex
 <!-- numbers: golden/README.md, docs/results/error-analysis.md, docs/results/held-out-ladder.md, docs/results/tuning-ladder.md, docs/results/recommendation.md, golden/word_overlap.txt, golden/mining_funnel.txt -->
 **The golden set**
 
-- It is reviewed by a model, not by a lawyer or any other person, apart from the owner's spot check of 20 items described above. The drafter and every reviewer are models of one family and may share blind spots.
+- It is reviewed by a model, not by a lawyer or any other person. The owner's spot check of 20 items, described above, is not a review. The drafter and every reviewer are models of one family and may share blind spots.
 - It is small: 112 items, 46 of them held-out. One held-out query is 2.2 points of recall@10 and every interval is wide. The recommended config's held-out recall@10 could plausibly be anywhere from 0.50 to 0.78.
 - Queries are drafted by a model from the citing sentence, not asked by lawyers. They paraphrase heavily (median word overlap 0.0572), which is hard on keyword search. Real queries may share more words with the opinions.
 - Holes were filled on the tuning split only, so tuning and held-out numbers are not comparable, and held-out numbers are lower bounds.
@@ -173,7 +175,7 @@ So no answer was generated and no answer was judged. No answer-quality number ex
 
 **The corpus**
 
-- One slice: 1,000 opinions, the ones cited by courts of appeals opinions in F.3d volumes 800 to 803, plus distractors drawn from the same pool. Nothing here says how a config does on other courts, other years or a corpus a thousand times larger.
+- One slice: 1,000 opinions, the cited opinions of the golden items plus distractors drawn from the other opinions that F.3d volumes 800 to 803 quote. Nothing here says how a config does on other courts, other years or a corpus a thousand times larger.
 
 **The measurements**
 
@@ -188,9 +190,9 @@ So no answer was generated and no answer was judged. No answer-quality number ex
 ## What was tried and did not help
 
 <!-- numbers: docs/results/held-out-ladder.md, docs/results/tuning-ladder.md, docs/results/recommendation.md, golden/README.md -->
-- **Hybrid fusion.** Fusing keyword results into dense results gave held-out recall@10 0.3696 against 0.4783 for dense alone. That difference is within noise on the held-out split ([-0.2174, +0.0000]) and excludes zero on the tuning split ([-0.2576, -0.0152]). With the reranker on top, hybrid has 0.5652 against 0.6522 for dense, which excludes zero on the held-out split ([+0.0217, +0.1739] for dense over hybrid) and is within noise on the tuning split. Neither split shows a gain from adding keyword search.
+- **Hybrid fusion.** Fusing keyword results into dense results gave held-out recall@10 0.3696 against 0.4783 for dense alone. That difference is within noise on the held-out split ([-0.2174, +0.0000]) and excludes zero on the tuning split scored on mined gold spans alone ([-0.2576, -0.0303]). With the reranker on top, hybrid has 0.5652 against 0.6522 for dense, which excludes zero on the held-out split ([+0.0217, +0.1739] for dense over hybrid) and is within noise on the tuning split. Neither split shows a gain from adding keyword search.
 - **Chunk size 500.** Held-out recall@10 0.4130 against 0.6522 at chunk size 1000, and 0.5000 against 0.6522 within 10,000 characters; both intervals exclude zero. It also doubles the chunks to embed: 112,873 against 56,603.
-- **Chunk size 2000 on an equal budget.** It leads the top 10 (0.7391 against 0.6522) while returning twice the text. Within the same 10,000 characters it has 0.6739 against 0.6522, within noise. Nothing here shows the larger chunks find more.
+- **Chunk size 2000 on an equal budget.** Its recall@10 is 0.7391 against 0.6522, within noise, while it returns twice the text. Within the same 10,000 characters it has 0.6739 against 0.6522, also within noise. Nothing here shows the larger chunks find more.
 - **A strict review rule: any fragment is rejected.** The second review rejected 76 of 151 items for being fragments. A mined quote often starts or stops mid-sentence, and the chunk that holds it carries the rest of the sentence, so the rule was dropped: the third review kept 72 of the 76 on the sentence around the span.
 - **A CPU-only torch pin in CI.** Pinning one through `tool.uv.sources` had no effect, because torch is not a direct dependency. The install was not the problem either: 29 s for a 5.7 GB environment.
 - **Gating the recommended config in CI.** Projected at about 345 minutes on a full cache miss against a limit of 90, and 71 minutes to score every pair again against a limit of 30. The fallback above was taken.
@@ -209,7 +211,7 @@ uv run pytest                                                               # of
 uv run exhibit fetch --data-dir data --manifest golden/corpus_manifest.json # downloads the corpus from static.case.law, one file at a time, and verifies every checksum; several minutes
 EXHIBIT_CORPUS=data/opinions uv run pytest -m gate                          # the gate CI runs
 uv run exhibit evaluate --corpus data/opinions --manifest golden/corpus_manifest.json \
-    --golden-set golden/golden_set.jsonl --split held-out                   # the keyword row; the last line is the row's numbers
+    --golden-set golden/golden_set.jsonl --split held-out                   # the keyword row; the last line has its recall@10 and MRR@10
 ```
 
 **2. The whole table.** Needs torch and three models, which the first run downloads from Hugging Face into `data/hf`.
@@ -225,7 +227,7 @@ What a cold run costs, as measured on an Apple Silicon Mac with MPS while it was
 
 - Embedding the corpus, once per embedding model and chunk size: 297 s for bge-small, and 1,418 s, 2,177 s and 1,436 s for the FLP model at chunk sizes 1000, 500 and 2000.
 - Reranker scoring, once per reranked config: 118 s to 333 s for the 66 tuning queries and 83 s to 223 s for the 46 held-out queries. The held-out report scores both splits, because it prints the tuning column beside each row.
-- After that everything is cached in `data/index`, and the report is written in under a minute.
+- After that everything is cached in `data/index`, and a report is written from the caches without scoring anything again.
 
 On a CPU it is far slower: a GitHub hosted runner took 141.7 s to embed 500 chunks of the 56,603.
 <!-- /numbers -->
