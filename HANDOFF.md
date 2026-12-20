@@ -120,13 +120,31 @@ Design is finished and approved (2026-12-19). The build is under way, one ticket
 
 ### Orchestrator decision: the recommended config (2026-12-20)
 
-Rule, fixed before the held-out split is scored: take the highest tuning recall within 10,000 characters; configs whose difference from it is within noise are tied; among tied configs prefer fewer parts, then less retrieved text. Result: **dense retrieval with the FLP model plus the reranker at chunk size 1000**. Hybrid plus reranker is tied but adds keyword search for nothing; chunk size 2000 is tied within the budget, returns twice the text in the top 10 and has 79% of reranker pairs truncated. Ticket 09 writes this up and scores the held-out split once; ticket 10 analyses this config's tuning failures.
+Rule, fixed before the held-out split is scored: take the highest tuning recall within 10,000 characters; a config is tied with it only if its difference is within noise in both views (the top 10 and the budget); among tied configs prefer fewer parts, then less retrieved text in the top 10. (The first wording said only "within noise" and, read literally, picked chunk size 500, which ties within the budget alone. Ticket 09's worker stopped on this before scoring held-out; the orchestrator reworded the rule the same day, and the recommendation document must say so.) Result: **dense retrieval with the FLP model plus the reranker at chunk size 1000**. Hybrid plus reranker is tied but adds keyword search for nothing; chunk size 2000 is tied within the budget, returns twice the text in the top 10 and has 79% of reranker pairs truncated. Ticket 09 writes this up and scores the held-out split once; ticket 10 analyses this config's tuning failures.
 
 ### Ticket 11, stage 1 (draft PR #22, not merged)
 
 - Branch `ticket-11-answer-grading`, workspace "Exhibit 11": `src/exhibit/answers.py` and `exhibit answers estimate|preflight|run|sample|validate`, tested offline with a fake client; the `anthropic` SDK is the optional extra `answers`. No API call has been made.
 - Estimate (input counted as characters / 3, output assumed): held-out split $4.67 ($7.01 with a 1.5 margin), tuning $6.40 ($9.60), all 112 $10.27 ($15.40). The first paid step is `preflight` (27 calls, a few cents), which measures real token use.
-- Stage 2 needs: the owner's yes on the amount (asked 2026-12-20, recommended the held-out split, up to $7; **no answer yet**), an Anthropic API key (none is set), the recommended config above, and `git merge origin/main` on the branch.
+- **Owner decision, 2026-12-20: the paid part will not be run.** There is no stage 2. The worker is wrapping the ticket up as built and tested offline, never run; the README must say no answer-quality number exists and the judge is unvalidated.
+
+### Ticket 10: error analysis (merged, PR #24)
+
+- `exhibit error-listing`, `record-error-labels`, `error-analysis` (each about 20 s from caches, `--extra dense`) write `docs/results/error-listing.md` and `docs/results/error-analysis.md`; labels are recorded in `golden/error_labels.jsonl`, the prose reading in `golden/error_notes.md`. `exhibit.errors.RECOMMENDED` is the config constant. The orchestrator regenerated the analysis and it was byte-identical.
+- The recommended config fails 11 of 66 tuning queries. Causes: ranking 5 (a relevant chunk was in the reranker's 50 and ended below 10; two were demoted from dense ranks 2 and 5), right opinion but wrong passage 3 (dense ranks 71, 155, 170), golden-set error 3 (a top-10 chunk answers the query and is not a gold span), split across chunks 0, vocabulary mismatch 0, wrong opinion 0. Every failure retrieved the gold opinion.
+- Labels: first pass claude-fable-5-2, separate reviewer claude-opus-5-5 (stands); they agreed on 10 of 11.
+- Three missed holes, not added (golden set stays v3): two were never reviewed because the hole listing left out merged passages that hold a gold span; one the confirmation pass had rejected. Tuning recall would be 0.8636 to 0.8788 with them counted. A limitation for the README.
+- Generic queries: 5 of 5 are hits on v3, 1 of 5 on mined spans only.
+
+### Owner's spot check (2026-12-20)
+
+The repo owner, who is not a lawyer, read all 20 items of `docs/spot-check-20.md` (drawn with a fixed seed from golden set v2; the same items are in v3) and said they look okay: **20 of 20 agreed**, reported in chat, the sheet itself was not filled in. The README (ticket 12) may say exactly this: "spot check of 20 items by the repo owner, a non-lawyer: 20 of 20 agreed". It is not a review of the golden set, which stays model-reviewed (ADR-0002), and nothing may call the set human-reviewed.
+
+### Running now (2026-12-20)
+
+- Ticket 09 (recommendation write-up, held-out table, the gate fallback, the red pull request; measured on a hosted runner: 345 minutes on a full cache miss and 71 minutes to rescore, so the CI gate stays on keyword and the recommended config gets a local baseline): workspace "Exhibit 09" (`25a7dca6-b231-4475-bf2a-cb9b34584747`), branch `ticket-09-final-results`.
+- Ticket 11 wrap-up without the paid part (see above), workspace "Exhibit 11" (`037c85c1-877c-476d-beb1-6311ae357907`). Ticket 12 (README) waits on 09 and 11.
+- Prompts are in `.scratch/prompts/` on the main checkout (git-ignored).
 
 ## How to work
 
@@ -142,7 +160,7 @@ The build is run from Paradev. The repo is the Paradev project `exhibit` (projec
 
 - The user is not a lawyer and not deeply technical. Explain in plain terms, make technical choices yourself, and bring them only decisions that are theirs: review work, money, and going public.
 - The user decided the golden set is model-reviewed, not human-reviewed (ADR-0002, amended). Tickets 03, 08, 10 and 11 say they need the human reviewer; they don't. A model reviewer does that work in a separate pass, and its model id is recorded. Never write "human-reviewed" anywhere. Offer the user an optional spot check of 20 random items in ticket 03.
-- Ticket 11 spends money (about $6 estimated). Show the measured cost and get a yes first.
+- Ticket 11: the owner declined the paid runs on 2026-12-20. Do not make any paid API call.
 - The triage labels were deliberately not created, so tickets carry no `ready-for-agent` label.
 - The repo is public (owner's decision, 2026-12-20), before the README and results are finished. The README must not overclaim in the meantime.
 - The Find Case Law site asks AI agents not to fetch from it. Not needed for this project; don't.

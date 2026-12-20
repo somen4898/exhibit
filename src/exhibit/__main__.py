@@ -2,6 +2,7 @@ import argparse
 from pathlib import Path
 
 from exhibit.dense import MODELS, load_embedder
+from exhibit.errors import add_commands as add_error_commands
 from exhibit.evaluate import K, METRICS, RETRIEVAL_METHODS, Config, evaluate, load_corpus, load_golden_set
 from exhibit.fetch import run_fetch
 from exhibit.gate import run_baseline
@@ -176,6 +177,7 @@ def main(argv=None):
     spot_command.set_defaults(run=run_spot_check)
 
     add_hole_commands(subcommands)
+    add_error_commands(subcommands)
 
     args = parser.parse_args(argv)
     if args.command == "evaluate" and (args.retrieval in ("dense", "hybrid")) != bool(args.embedding_model):

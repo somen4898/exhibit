@@ -188,3 +188,11 @@ Golden set v2 with the 78 confirmed holes added as gold spans on 32 tuning items
 `relabel.jsonl` has one row per item: `n`, `id`, `sheet`, `review` (`second` or `third`), `first_verdict` and `first_reason`, the new answers, `justification`, `verdict` and `reason`, `reviewer`, and `agree`. `docs/results/self-agreement.md` is the same as a table.
 
 A re-label minutes after the review by a model with no memory of it is not the spec's "after a week" for one person: it measures how much a verdict depends on the run, not on forgetting.
+
+## The error analysis labels (2026-12-20)
+
+Every tuning-split query the recommended config fails (11 of 66) has one cause label. The causes, their definitions and their order of precedence are `CAUSES` in `src/exhibit/errors.py` and are printed at the top of `docs/results/error-listing.md`, which is what both passes read. The first pass was `claude-fable-5-2`; the reviewer was `claude-opus-5-5` in a fresh context that did not see the first label. They agreed on 10 of 11, and the reviewer's label stands.
+
+- `error_labels.jsonl` has one row per failure: `id`, `first_label`, `first_justification`, `first_reviewer`, `label` (the reviewer's, which stands), `justification`, `reviewer`, `agree`, and `answered_by` (the ranks of retrieved chunks the reviewer says answer the query) on a golden-set error of that kind. `uv run exhibit record-error-labels` writes it and `uv run exhibit error-analysis` refuses a record that does not label every failure exactly once.
+- `error_notes.md` is the prose printed under "Reading the counts" in `docs/results/error-analysis.md`. It is recorded, not computed.
+- The three golden-set errors are holes that hole filling missed. They are recorded in the analysis only: the golden set stays at version 3.
