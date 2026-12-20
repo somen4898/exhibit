@@ -9,6 +9,7 @@ from exhibit.golden import (
     run_corpus_manifest, run_golden_set, run_overlap, run_record_review, run_record_second_review, run_review_sheet,
     run_second_review_sheet, run_spot_check,
 )
+from exhibit.holes import add_commands as add_hole_commands
 from exhibit.mining import run_mine
 from exhibit.report import run_report
 from exhibit.rerank import RERANKERS, load_reranker
@@ -143,6 +144,8 @@ def main(argv=None):
     golden_command.add_argument("--third-review", default="golden/review3.jsonl")
     golden_command.add_argument("--manifest", default="golden/corpus_manifest.json",
                                 help="corpus manifest: top up only with items whose cited opinion it lists")
+    golden_command.add_argument("--hole-review", default="golden/hole_review.jsonl")
+    golden_command.add_argument("--hole-confirmation", default="golden/hole_confirmation.jsonl")
     golden_command.add_argument("--out", default="golden/golden_set.jsonl")
     golden_command.set_defaults(run=run_golden_set)
 
@@ -163,6 +166,8 @@ def main(argv=None):
     spot_command.add_argument("--corpus", required=True, help="directory of <opinion id>.txt files")
     spot_command.add_argument("--golden-set", default="golden/golden_set.jsonl")
     spot_command.set_defaults(run=run_spot_check)
+
+    add_hole_commands(subcommands)
 
     args = parser.parse_args(argv)
     if args.command == "evaluate" and (args.retrieval in ("dense", "hybrid")) != bool(args.embedding_model):

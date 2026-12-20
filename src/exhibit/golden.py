@@ -281,7 +281,8 @@ def record_second_review(items, answers, reviewer, questions=SECOND_ANSWERS):
     return rows
 
 
-def build_golden_set(candidates, review, categories, second_review=None, manifest=None, third_review=None):
+def build_golden_set(candidates, review, categories, second_review=None, manifest=None, third_review=None,
+                     hole_review=None, hole_confirmation=None):
     """The golden items: every used, accepted row of the review record, with its category and split.
 
     The split is random within each category, TUNING_SHARE to the tuning
@@ -297,6 +298,13 @@ def build_golden_set(candidates, review, categories, second_review=None, manifes
     removed or added makes every item version 2. Each item says how it
     passed: `second_review` is `kept` or `fragment`, and a `fragment` item
     has `third_review` `kept`.
+
+    With a hole review record, every row of it that has a `span` adds that
+    gold span to its item, after the mined one, with its `source`
+    (`hole-filling`), reviewer and justification; the mined span of such an
+    item is marked `mined`. Holes go on tuning items only. Every item is
+    then version 3. With a confirmation record as well, only the holes it
+    answered yes are added, and each says who confirmed it and why.
     """
     candidates = {item_id(candidate): candidate for candidate in candidates}
 
@@ -366,20 +374,45 @@ def build_golden_set(candidates, review, categories, second_review=None, manifes
         kept.append(item)
     kept.sort(key=lambda item: item["id"])
     version = 1 if [item["id"] for item in kept] == [item["id"] for item in items] else 2
-    return [item | {"version": version} | passes[item["id"]] for item in kept]
+    kept = [item | {"version": version} | passes[item["id"]] for item in kept]
+    if hole_review is None:
+        return kept
+    by_id = {item["id"]: item for item in kept}
+    confirmations = {row["first_n"]: row for row in hole_confirmation or [] if not row["control"]}
+    for row in hole_review:
+        if "span" not in row:
+            continue
+        confirmed = {}
+        if hole_confirmation is not None:
+            if row["n"] not in confirmations:
+                raise ValueError(f"hole review row {row['n']}: a yes with no confirmation")
+            second = confirmations[row["n"]]
+            if second["answers"] != "yes":
+                continue
+            confirmed = {"confirmed_by": second["reviewer"], "confirmation": second["justification"]}
+        item = by_id[row["id"]]
+        if item["split"] != "tuning":
+            raise ValueError(f"{row['id']}: a hole can only be filled on a tuning item")
+        item["gold_spans"][0]["source"] = "mined"
+        item["gold_spans"].append({"opinion_id": row["opinion_id"], **row["span"], "source": "hole-filling",
+                                   "reviewer": row["reviewer"], "justification": row["justification"], **confirmed})
+    return [item | {"version": 3} for item in kept]
 
 
 def word_overlap(golden_set, corpus):
     """How much of each query's wording is in its gold span.
 
     A golden item's overlap is the share of the query's distinct terms that
-    also occur in its gold spans, where terms are what keyword search sees:
-    English stopwords removed and the rest stemmed. Items are ranked by
-    (overlap, id); the lower half of the ranking is `low` and the rest `high`.
+    also occur in its gold spans, leaving out spans added by hole filling: a
+    query was drafted from its mined span, not from a hole. Terms are what
+    keyword search sees: English stopwords removed and the rest stemmed. Items
+    are ranked by (overlap, id); the lower half of the ranking is `low` and
+    the rest `high`.
     """
     overlaps = {}
     for item in golden_set:
-        spans = " ".join(corpus[span["opinion_id"]][span["start"]:span["end"]] for span in item["gold_spans"])
+        spans = " ".join(corpus[span["opinion_id"]][span["start"]:span["end"]] for span in item["gold_spans"]
+                         if span.get("source") != "hole-filling")
         query_terms, span_terms = map(set, tokenize([item["query"], spans]))
         overlaps[item["id"]] = len(query_terms & span_terms) / len(query_terms) if query_terms else 0.0
     ranked = sorted(overlaps, key=lambda id: (overlaps[id], id))
@@ -460,6 +493,7 @@ def run_golden_set(args):
     items = build_golden_set(
         read_jsonl(args.candidates), read_jsonl(args.review), categories, read_jsonl(args.second_review),
         json.loads(Path(args.manifest).read_text(encoding="utf-8")), read_jsonl(args.third_review),
+        read_jsonl(args.hole_review), read_jsonl(args.hole_confirmation),
     )
     write_jsonl(args.out, items)
     print(f"{'category':<24}{'tuning':>8}{'held-out':>10}")
