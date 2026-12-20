@@ -91,6 +91,18 @@ A retrieval method that merges the results of keyword search and dense search by
 **Reranker**:
 A model that reads a query together with each of the top results of a retrieval method and re-sorts them.
 
+**Ladder**:
+The ordered list of configs the comparison report runs, each one a **step** compared with an earlier step on the same queries.
+
+**Gained and lost**:
+The queries that are a hit in a step and a miss in the step it is compared with, and the reverse.
+
+**Recall within the budget**:
+The share of queries with a relevant chunk among the ranked chunks read in order until the next would pass 10,000 characters. It does not reward a config for returning larger chunks.
+
+**Within noise**:
+The fixed wording for a difference whose paired bootstrap 95% interval includes zero; no direction is claimed for it.
+
 **Relevant**:
 A chunk is relevant to a query when it contains at least half of the characters of any of that query's gold spans. Relevance is yes or no.
 _Avoid_: correct, matching

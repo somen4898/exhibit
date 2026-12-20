@@ -96,6 +96,16 @@ Design is finished and approved (2026-12-19). The build is under way, one ticket
 - Not done: no CPU reranker run (ticket 09 would need a CPU cache key and timing; the prototype measured about 6 pairs a second), hybrid with bge-small not run.
 - Orchestrator decision for ticket 07: the ladder gets one step beyond the spec's, dense plus reranker at 1000, because the spec's ladder would otherwise hide the strongest config.
 
+### Ticket 07: comparison report (merged, PR #21)
+
+- `uv run exhibit report --corpus <data>/opinions --cache-dir <data>/index` (with `HF_HOME=<data>/hf HF_HUB_OFFLINE=1`, needs `uv sync --extra dense`) writes `docs/results/tuning-ladder.md` from the caches in about 45 s. Only the rows of its last table, Timing, change between runs on the same machine (checked by the orchestrator).
+- `src/exhibit/report.py`: `LADDER`, a list of (name, Config, name of the step it is compared with or None), adding a config is adding a line; `paired_comparison(before, after, metric="recall@10", resamples=10_000, seed=0) -> {gained, lost, difference, interval, reading}` (paired bootstrap, percentile method, standard library); `ladder_report(...) -> markdown`.
+- `evaluate` results gain, per query and in aggregates, `characters@10` and `recall@budget` (budget 10,000 characters, read in rank order from the top 100, or from the 50 a reranker re-sorted; a chunk counts its full length), a `timing` block (the only part that differs between runs) and `by_category`. `golden/baseline.json` gained the two aggregate fields; its recall numbers are unchanged.
+- Tuning split, 66 queries (recall@10 / MRR@10 / nDCG@10 / recall within 10,000 characters): keyword 0.3182 / 0.1308 / 0.1738 / 0.3182; bge-small 0.4545 / 0.1812 / 0.2461 / 0.4545; dense FLP 0.5303 / 0.2103 / 0.2863 / 0.5303; hybrid FLP 0.3939 / 0.2020 / 0.2480 / 0.3939; hybrid + reranker 0.6212 / 0.3462 / 0.4120 / 0.6212; dense + reranker 0.6364 / 0.3480 / 0.4180 / 0.6364; dense + reranker at 500: 0.4848 / 0.2489 / 0.3041 / 0.5606; at 2000: 0.7273 / 0.4727 / 0.5346 / 0.6818.
+- What the intervals say: both dense models beat keyword; hybrid is worse than dense (interval excludes zero); the reranker on hybrid is a clear gain; the reranker on dense is +0.106 with an interval of [0.000, +0.212], reported as within noise; dense + reranker against hybrid + reranker is within noise; chunk size 500 is worse in the top 10 view and within noise within the budget; 2000 against 1000 is within noise in both views.
+- For ticket 09: at chunk size 2000, 78.6% of reranker pairs are over its 512-token limit and get truncated; 2000 leads the top 10 view only because it returns twice the text.
+- Caches added in `<data>/index`: FLP embeddings `3be4b83830d1df99` (500) and `437768cdce6df0c6` (2000); reranker scores for dense FLP at 500 and 2000; `rerank-e37da7c4effab6db.seconds.json` keeps first-run scoring times.
+
 ## How to work
 
 The build is run from Paradev. The repo is the Paradev project `exhibit` (project id `4b5a664b-6579-464c-9216-41ae16263c7b`).
