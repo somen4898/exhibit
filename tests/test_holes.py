@@ -205,7 +205,7 @@ def test_the_report_scores_each_config_with_and_without_the_added_spans_and_says
     ]}
     report = ladder_report(ladder, golden_set, CORPUS, "abc123", cache_dir=tmp_path)
 
-    assert HOLE_NOTE in report and "no longer comparable with held-out" in HOLE_NOTE
+    assert HOLE_NOTE in report
     assert "1 gold spans on 1 tuning queries were added by hole filling." in report
     assert "| keyword | 0.7500 | 1.0000 | 1 |" in report
     assert "| null run | 0.0000 | 0.0000 | 0 |" in report

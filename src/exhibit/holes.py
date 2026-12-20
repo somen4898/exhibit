@@ -17,6 +17,7 @@ from exhibit.golden import (
     render_second_sheet, write_jsonl,
 )
 from exhibit.quote_locator import locate_quote
+from exhibit.report import LADDER, score_ladder
 
 SEED = 0
 PER_SHEET = 30
@@ -105,7 +106,8 @@ def hole_items(listing, held, golden_set, per_sheet=PER_SHEET, controls=CONTROLS
         opinions[passage["id"]].add(passage["opinion_id"])
     rows = [{**passage, "control": None} for passage in listing]
     rows += [{**passage, "control": "positive"} for passage in rng.sample(held, min(controls, len(held)))]
-    for id in rng.sample(sorted({passage["id"] for passage in listing}), controls):
+    listed = sorted({passage["id"] for passage in listing})
+    for id in rng.sample(listed, min(controls, len(listed))):
         other = rng.choice([passage for passage in listing
                             if items[passage["id"]]["category"] != items[id]["category"]
                             and passage["opinion_id"] not in opinions[id]])
@@ -188,9 +190,9 @@ def tally(rows):
 def relabel_items(second_review, third_review, count=RELABEL, seed=SEED):
     """The items to judge again, blind: `count` items the second or third review judged, half kept, half rejected.
 
-    Sheet 1 is judged as the third review judged it and holds every item the
-    third review rejected (at most a quarter of `count`) and kept items up to
-    half of `count`. Sheet 2 is judged as the second review judged it and
+    Sheet 1 is judged as the third review judged it and holds items the
+    third review rejected (all of them, or a seeded quarter of `count` when
+    there are more) and kept items up to half of `count`. Sheet 2 is judged as the second review judged it and
     holds other items, with the rejected ones the balance still needs. No
     decoy is drawn and no item twice.
     """
@@ -259,8 +261,6 @@ def relabel_results(rows, golden_set):
 
 
 def run_hole_listing(args):
-    from exhibit.report import LADDER, score_ladder  # the report imports the models' loaders
-
     golden_set = load_golden_set(args.golden_set)
     corpus = load_corpus(args.corpus, args.manifest)
     tuning = [item for item in golden_set if item["split"] == "tuning"]

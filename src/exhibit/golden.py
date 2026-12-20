@@ -395,8 +395,9 @@ def word_overlap(golden_set, corpus):
     A golden item's overlap is the share of the query's distinct terms that
     also occur in its gold spans, leaving out spans added by hole filling: a
     query was drafted from its mined span, not from a hole. Terms are what
-    keyword search sees: English stopwords removed and the rest stemmed. Items are ranked by
-    (overlap, id); the lower half of the ranking is `low` and the rest `high`.
+    keyword search sees: English stopwords removed and the rest stemmed. Items
+    are ranked by (overlap, id); the lower half of the ranking is `low` and
+    the rest `high`.
     """
     overlaps = {}
     for item in golden_set:
@@ -482,7 +483,7 @@ def run_golden_set(args):
     items = build_golden_set(
         read_jsonl(args.candidates), read_jsonl(args.review), categories, read_jsonl(args.second_review),
         json.loads(Path(args.manifest).read_text(encoding="utf-8")), read_jsonl(args.third_review),
-        read_jsonl(args.hole_review) if Path(args.hole_review).exists() else None,
+        read_jsonl(args.hole_review),
     )
     write_jsonl(args.out, items)
     print(f"{'category':<24}{'tuning':>8}{'held-out':>10}")

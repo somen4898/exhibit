@@ -111,7 +111,7 @@ A hole is a passage that answers a query but is not recorded as a gold span, so 
 
 **Verdicts.** Of the 1,209 listed passages, 91 were answered yes and 1,118 no.
 
-**From a quote to a gold span.** The quote is located in its passage with the quote locator that mining uses (`exhibit.quote_locator`), and the located text is the new gold span. A chunk is relevant when it holds at least half of a gold span, so a span the size of a chunk would favour one chunk size; a quote over 500 characters is therefore not added. Of the 91 quotes: 88 added, 3 not added as too long, 0 not located, 0 overlapping a gold span the query already had. The added spans are 41 to 489 characters long, median 262; the mined spans are 72 to 357, median 125.
+**From a quote to a gold span.** The quote is located in its passage with the quote locator that mining uses (`exhibit.quote_locator`), and the located text is the new gold span. A chunk is relevant when it holds at least half of a gold span, so a span the size of a chunk would favour one chunk size; a quote over 500 characters is therefore not added. Of the 91 quotes: 88 added, 3 not added as too long, 0 not located, 0 overlapping a gold span the query already had. The added spans are 41 to 489 characters long, median 262.5; the mined spans are 72 to 357, median 125.
 
 | Holes on a tuning query | 0 | 1 | 2 | 3 | 4 | 5 | 10 | 19 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -134,6 +134,9 @@ One JSON object per line, in sheet order:
 
 - Holes were looked for only where one of these eight configs retrieved a passage in its top 10, and only for the 55 queries some config missed. A passage nothing retrieved is still a hole.
 - The controls show the reviewer says yes to the mined answer and no to a passage about something else. They do not measure how it judges a passage on the right subject that half answers the query, which is where a wrong yes would come from.
+- A merged passage that holds the mined gold span is left out whole. The 46 left out run from 1,850 to 10,500 characters, so text near a mined span was never read for holes.
+- The 15 positive controls are drawn from those 46, so they are longer than a typical listed passage (median 1,000 characters) and hold the answer the query was drafted from: 15 of 15 is an easy test. The negative controls are passages on another area of law.
+- The 500-character limit on an added span is the smallest chunk size on the ladder. 15 added spans are over 400 characters. A chunk of 500 characters can still hold half of such a span, but less easily than a larger chunk can, so long added spans lean towards larger chunk sizes.
 - A sheet took the reviewer about half a minute. The share of yes differs between sheets, from 0 of 30 to 6 of 30.
 - The reviewer is the same model that did the three reviews, and the same family as the drafter.
 
