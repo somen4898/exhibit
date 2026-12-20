@@ -1,7 +1,7 @@
 # Optional spot check of 20 golden items
 
 The golden set is model-reviewed; nobody has checked these items. For each one, write `agree` after **Agree or disagree:** if the gold span answers the query, otherwise `disagree` and a few words on why.
-The agreement rate is the number of `agree` out of 20.
+The agreement rate is the number of `agree` out of {SPOT_CHECK}.
 
 ## q-4340418
 

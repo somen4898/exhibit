@@ -107,13 +107,14 @@ def build_golden_set(candidates, review, categories):
     for row in review:
         if "query" in row and row.get("used", True):
             candidate = candidates[row["id"]]
-            if categories["items"][row["id"]] not in categories["definitions"]:
-                raise ValueError(f"{row['id']}: category {categories['items'][row['id']]!r} has no definition")
+            category = categories["items"].get(row["id"])
+            if category not in categories["definitions"]:
+                raise ValueError(f"{row['id']}: category {category!r} has no definition")
             items.append({
                 "id": row["id"],
                 "version": VERSION,
                 "query": row["query"],
-                "category": categories["items"][row["id"]],
+                "category": category,
                 "gold_spans": [
                     {"opinion_id": candidate["cited_opinion"], "start": candidate["start"], "end": candidate["end"]}
                 ],
@@ -158,10 +159,9 @@ def corpus_manifest(golden_set, stored, mined, size=CORPUS_SIZE):
     located. No citing opinion is ever in the corpus.
     """
     cited = {span["opinion_id"] for item in golden_set for span in item["gold_spans"]}
-    clash = cited & {item["citing_opinion"] for item in golden_set}
-    if clash:
-        raise ValueError(f"cited opinions {sorted(clash)} are also the citing opinion of a golden item")
-    citing = {candidate["citing_opinion"] for candidate in mined}
+    citing = {item["citing_opinion"] for item in golden_set} | {candidate["citing_opinion"] for candidate in mined}
+    if cited & citing:
+        raise ValueError(f"cited opinions {sorted(cited & citing)} are also citing opinions: drop those golden items")
     pool = {candidate["cited_opinion"] for candidate in mined if "cited_opinion" in candidate} - cited - citing
     distractors = random.Random(SEED).sample(sorted(pool), size - len(cited))
     return {id: stored[id] for id in sorted(cited | set(distractors))}
@@ -234,6 +234,6 @@ def run_spot_check(args):
         f"# Optional spot check of {SPOT_CHECK} golden items\n\n"
         "The golden set is model-reviewed; nobody has checked these items. For each one, write `agree` after "
         "**Agree or disagree:** if the gold span answers the query, otherwise `disagree` and a few words on why.\n"
-        "The agreement rate is the number of `agree` out of 20.\n"
+        "The agreement rate is the number of `agree` out of {SPOT_CHECK}.\n"
     )
     print(render_sheet([c for c in read_jsonl(args.candidates) if item_id(c) in chosen], args.corpus, notes))

@@ -30,11 +30,12 @@ It prints recall@10, MRR@10 and nDCG@10 for each query and over all queries. `--
 
 ## Golden set v1 and the corpus
 
-The golden set is model-reviewed: one model drafts a query for each mined candidate, and a different model, in a separate pass, accepts, rewords or rejects it. No person has checked the items. `docs/spot-check-20.md` is an optional check of 20 random items that has not been done.
+The golden set is model-reviewed: one model drafts a query for each mined candidate, and a different model, in a separate pass, accepts, rewords or rejects it. No person has checked the items. The drafter (`claude-fable-5-2`) and the reviewer (`claude-opus-5-5`) are different models of the same family, which is a limitation: they may share blind spots. `docs/spot-check-20.md` is an optional check of 20 random items that has not been done.
 
 - `golden/review.jsonl`: the decision on every candidate, with the drafted query, the reason for a rejection, and the drafter and reviewer model ids.
 - `golden/categories.json`: the category definitions and each golden item's category.
 - `golden/golden_set.jsonl`: the golden items, each with `"version": 1` and its `split` (`tuning` or `held-out`).
+- `golden/word_overlap.txt`: the output of `exhibit overlap` for this golden set and corpus.
 - `golden/corpus_manifest.json`: the 1,000 opinions of the corpus with a sha256 each. `exhibit.evaluate.manifest_hash` gives the hash that identifies the corpus.
 
 `DATA` is the data directory that `exhibit fetch` fills.
@@ -47,6 +48,7 @@ uv run exhibit corpus-manifest --data-dir DATA                                # 
 uv run exhibit fetch --data-dir DATA --manifest golden/corpus_manifest.json   # download and verify exactly the corpus
 uv run exhibit overlap --corpus DATA/opinions --manifest golden/corpus_manifest.json
 uv run exhibit evaluate --corpus DATA/opinions --manifest golden/corpus_manifest.json --golden-set golden/golden_set.jsonl
+uv run exhibit spot-check --corpus DATA/opinions > docs/spot-check-20.md       # 20 random golden items for an optional check
 ```
 
 - **Split**: random within each category, 60% tuning and 40% held-out, seed 0. `golden-set` always gives the same file, and a test checks the committed one against it.

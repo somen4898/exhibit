@@ -1,6 +1,5 @@
 """The golden set operations, on the fixture corpus, and the committed golden set and corpus manifest."""
 
-import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -48,13 +47,13 @@ def review(decisions, candidates=None):
 def test_review_record_keeps_every_decision_with_its_draft_and_both_model_ids():
     rows = review([
         {"decision": "accepted"},
-        {"decision": "reworded", "query": "Better 2?", "note": "named the case"},
+        {"decision": "reworded", "query": "Better 2?", "note": "named the parties"},
         {"decision": "rejected", "reason": "boilerplate"},
     ])
     models = {"drafter": "drafting-model", "reviewer": "reviewing-model"}
     assert rows == [
         {"id": "q-1", "decision": "accepted", "draft": "Draft 1?", "query": "Draft 1?", **models},
-        {"id": "q-2", "decision": "reworded", "draft": "Draft 2?", "query": "Better 2?", "note": "named the case", **models},
+        {"id": "q-2", "decision": "reworded", "draft": "Draft 2?", "query": "Better 2?", "note": "named the parties", **models},
         {"id": "q-3", "decision": "rejected", "draft": "Draft 3?", "reason": "boilerplate", **models},
     ]
 
@@ -109,8 +108,9 @@ def test_golden_set_holds_accepted_items_split_60_40_within_each_category():
 
 def test_item_in_a_category_that_has_no_definition_is_refused():
     rows = review([{"decision": "accepted"}])
-    with pytest.raises(ValueError, match="q-1"):
-        build_golden_set([candidate("1")], rows, {"definitions": {}, "items": {"q-1": "rule"}})
+    for categories in ({"definitions": {}, "items": {"q-1": "rule"}}, {"definitions": {"rule": "A rule."}, "items": {}}):
+        with pytest.raises(ValueError, match="q-1"):
+            build_golden_set([candidate("1")], rows, categories)
 
 
 def test_word_overlap_is_the_share_of_query_terms_found_in_the_gold_span():
@@ -146,25 +146,35 @@ def test_corpus_is_the_cited_opinions_plus_distractors_and_never_a_citing_opinio
     assert manifest == corpus_manifest(golden_set, stored, candidates, size=3)
 
 
-def test_golden_item_whose_cited_opinion_is_another_items_citing_opinion_is_refused():
+def test_golden_item_whose_cited_opinion_is_a_citing_opinion_is_refused():
     golden_set = [
         {"citing_opinion": "c1", "gold_spans": [{"opinion_id": "gold", "start": 0, "end": 5}]},
         {"citing_opinion": "gold", "gold_spans": [{"opinion_id": "d1", "start": 0, "end": 5}]},
     ]
     with pytest.raises(ValueError, match="gold"):
         corpus_manifest(golden_set, {}, [], size=2)
+    with pytest.raises(ValueError, match="d1"):  # the citing opinion of a candidate that is not a golden item
+        corpus_manifest(golden_set[:1] + [{"citing_opinion": "c2", "gold_spans": golden_set[1]["gold_spans"]}],
+                        {}, [mined("d1", "d2")], size=2)
 
 
-def test_corpus_can_be_loaded_from_only_the_opinions_a_manifest_lists(tmp_path, capsys):
+def test_corpus_can_be_loaded_from_only_the_opinions_a_manifest_lists(tmp_path):
     manifest = tmp_path / "manifest.json"
     manifest.write_text(json.dumps({"state-v-pemberton": {}, "marlow-v-quill": {}}))
     assert sorted(load_corpus(FIXTURES / "corpus", manifest)) == ["marlow-v-quill", "state-v-pemberton"]
-    assert manifest_hash(manifest) == hashlib.sha256(manifest.read_bytes()).hexdigest()
 
     # deposit-deadline's gold spans are in opinions the manifest leaves out.
     with pytest.raises(ValueError, match="deposit-deadline"):
         main(["evaluate", "--corpus", str(FIXTURES / "corpus"), "--manifest", str(manifest),
               "--golden-set", str(FIXTURES / "golden_set.jsonl")])
+
+
+def test_manifest_hash_identifies_the_manifest_file(tmp_path):
+    (tmp_path / "empty.json").write_bytes(b"{}")
+    (tmp_path / "other.json").write_bytes(b"{} ")
+    # The published sha256 of the two bytes "{}".
+    assert manifest_hash(tmp_path / "empty.json") == "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    assert manifest_hash(tmp_path / "other.json") != manifest_hash(tmp_path / "empty.json")
 
 
 # The committed golden set and corpus manifest.
