@@ -15,6 +15,9 @@ dependencies = [
 dense = [
     "sentence-transformers>=6.3.0",
 ]
+answers = [
+    "anthropic>=2.23.0",
+]
 
 [project.scripts]
 exhibit = "exhibit.__main__:main"

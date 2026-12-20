@@ -105,6 +105,15 @@ uv run exhibit record-error-labels --first FIRST.jsonl --review REVIEW.jsonl --f
 uv run exhibit error-analysis --corpus DATA/opinions --cache-dir DATA/index    # writes the analysis from the label record
 ```
 
+## Answer grading (built, never run)
+
+`exhibit answers` generates an answer to each query from retrieved passages and has a judge mark it on faithfulness and answer relevance. It is tested offline with a fake client and has never been run against the API: the owner decided not to spend the money (about $5 to $7 estimated for the held-out split). The judge is unvalidated and no answer-quality number exists. [`docs/results/answer-grading.md`](docs/results/answer-grading.md) has what was built, the estimate, the commands that would run it and the checks before a first paid call.
+
+```
+uv sync --extra answers                                                    # the Anthropic SDK; not in the default install
+uv run exhibit answers estimate --corpus DATA/opinions --manifest golden/corpus_manifest.json --split held-out    # a dry run: prints calls, tokens and dollars, makes no call
+```
+
 ## The baseline and the gate
 
 The baseline (`golden/baseline.json`) is the committed scores of the config CI checks (`ci` in the gate config record `golden/gate_config.json`: keyword search at chunk size 1000) over the whole golden set: the golden set version, the corpus manifest hash, the config, the aggregates, and each query's metrics and the rank of its first relevant chunk. Only this command writes it, and its output is committed in the same pull request as the change that moved the numbers:

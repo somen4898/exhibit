@@ -122,11 +122,11 @@ Design is finished and approved (2026-12-19). The build is under way, one ticket
 
 Rule, fixed before the held-out split is scored: take the highest tuning recall within 10,000 characters; a config is tied with it only if its difference is within noise in both views (the top 10 and the budget); among tied configs prefer fewer parts, then less retrieved text in the top 10. (The first wording said only "within noise" and, read literally, picked chunk size 500, which ties within the budget alone. Ticket 09's worker stopped on this before scoring held-out; the orchestrator reworded the rule the same day, and the recommendation document must say so.) Result: **dense retrieval with the FLP model plus the reranker at chunk size 1000**. Hybrid plus reranker is tied but adds keyword search for nothing; chunk size 2000 is tied within the budget, returns twice the text in the top 10 and has 79% of reranker pairs truncated. Ticket 09 writes this up and scores the held-out split once; ticket 10 analyses this config's tuning failures.
 
-### Ticket 11, stage 1 (draft PR #22, not merged)
+### Ticket 11: answer grading, built and never run (merged, PR #22; issue #12 closed with reduced scope)
 
-- Branch `ticket-11-answer-grading`, workspace "Exhibit 11": `src/exhibit/answers.py` and `exhibit answers estimate|preflight|run|sample|validate`, tested offline with a fake client; the `anthropic` SDK is the optional extra `answers`. No API call has been made.
-- Estimate (input counted as characters / 3, output assumed): held-out split $4.67 ($7.01 with a 1.5 margin), tuning $6.40 ($9.60), all 112 $10.27 ($15.40). The first paid step is `preflight` (27 calls, a few cents), which measures real token use.
-- **Owner decision, 2026-12-20: the paid part will not be run.** There is no stage 2. The worker is wrapping the ticket up as built and tested offline, never run; the README must say no answer-quality number exists and the judge is unvalidated.
+- **Owner decision, 2026-12-20: the paid runs will not be made.** No API call was ever made. No answer-quality number exists and the judge is unvalidated; `docs/results/answer-grading.md` says so and the README must too. Do not make any paid API call.
+- `src/exhibit/answers.py` and `exhibit answers estimate|preflight|run|sample|validate`, tested offline with a fake client; the `anthropic` SDK is the optional extra `answers`, absent from the default install and CI.
+- Estimate for the held-out split, had it been run: $4.67 ($7.01 with a 1.5 margin); input counted as characters / 3, output assumed.
 
 ### Ticket 10: error analysis (merged, PR #24)
 
@@ -143,7 +143,7 @@ The repo owner, who is not a lawyer, read all 20 items of `docs/spot-check-20.md
 ### Running now (2026-12-20)
 
 - Ticket 09 (recommendation write-up, held-out table, the gate fallback, the red pull request; measured on a hosted runner: 345 minutes on a full cache miss and 71 minutes to rescore, so the CI gate stays on keyword and the recommended config gets a local baseline): workspace "Exhibit 09" (`25a7dca6-b231-4475-bf2a-cb9b34584747`), branch `ticket-09-final-results`.
-- Ticket 11 wrap-up without the paid part (see above), workspace "Exhibit 11" (`037c85c1-877c-476d-beb1-6311ae357907`). Ticket 12 (README) waits on 09 and 11.
+- Ticket 12 (README) waits on 09 only.
 - Prompts are in `.scratch/prompts/` on the main checkout (git-ignored).
 
 ## How to work
