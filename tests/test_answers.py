@@ -62,7 +62,9 @@ def test_the_four_runs_hand_the_generator_retrieved_chunks_gold_spans_or_nothing
     keyword, config, gold, none = (graded(run) for run in answers.RUNS)
 
     assert keyword["answers"][1]["passages"][0]["chunk_id"].startswith("marlow-v-quill:")
-    assert config["answers"] == keyword["answers"]  # the config run takes any config; here the same one
+    assert config["answers"] == keyword["answers"]  # here the config run was given the same config
+    smaller = run_passages("config", Config(chunk_size=100, retrieval="keyword"), GOLDEN_SET, CORPUS)
+    assert len(smaller["late-delivery-damages"][0]["text"]) == 100  # it takes any config
     # A gold span with 200 characters either side, cut at the opinion's ends.
     assert [p["chunk_id"] for p in gold["answers"][0]["passages"]] == ["harbor-v-finch:0-357", "in-re-tidewater-lofts:0-314"]
     assert gold["answers"][3]["passages"] == [{"chunk_id": "state-v-pemberton:62-363",
@@ -70,8 +72,8 @@ def test_the_four_runs_hand_the_generator_retrieved_chunks_gold_spans_or_nothing
     assert all(row["passages"] == [] for row in none["answers"])
 
     assert gold["aggregates"] == {"items": 4, "judged": 4, "generator_stopped": 0, "errors": 0,
-                                  "faithfulness": 1.0, "relevance": 1.0, "both": 1.0}
-    assert (none["aggregates"]["faithfulness"], none["aggregates"]["relevance"], none["aggregates"]["both"]) == (0, 1, 0)
+                                  "faithfulness": 1.0, "answer_relevance": 1.0, "both": 1.0}
+    assert (none["aggregates"]["faithfulness"], none["aggregates"]["answer_relevance"], none["aggregates"]["both"]) == (0, 1, 0)
     # The faithfulness judge names the supporting chunk of each claim.
     assert gold["answers"][0]["faithfulness"]["claims"] == [{"claim": "Yes.", "chunk_id": "harbor-v-finch:0-357"}]
     assert none["answers"][0]["faithfulness"]["claims"] == [{"claim": "Yes.", "chunk_id": None}]
@@ -131,7 +133,8 @@ def test_the_judges_responses_are_parsed_and_a_malformed_one_is_an_error():
     for bad in ("not json", '{"verdict": "maybe", "claims": []}', '{"claims": []}', '["pass"]',
                 '{"verdict": "fail", "claims": [{"claim": "one", "passage": 3}]}',  # there is no passage 3
                 '{"verdict": "pass", "claims": [{"claim": "one", "passage": 0}]}',  # passed with an unsupported claim
-                '{"verdict": "fail", "claims": [{"claim": "one"}]}'):
+                '{"verdict": "fail", "claims": [{"claim": "one"}]}',
+                '{"verdict": "fail", "claims": [{"claim": "one", "passage": 1.7}]}'):
         with pytest.raises(ValueError):
             answers.parse_faithfulness(entry(bad), passages)
     with pytest.raises(ValueError, match="max_tokens"):
@@ -194,9 +197,9 @@ def test_the_sample_is_balanced_and_the_sheet_hides_the_verdicts_and_the_runs():
 def test_validation_reports_agreement_with_the_labels_and_the_flip_rate(tmp_path):
     sample = validation_sample([graded("gold")], n=4)  # the judges passed all four on both criteria
     labels_path = tmp_path / "labels.jsonl"
-    # The labelling model agrees except that it fails answer 2 on faithfulness.
+    # The reviewer agrees except that it fails answer 2 on faithfulness.
     labels_path.write_text("".join(json.dumps({
-        "n": row["n"], "relevance": "pass", "faithfulness": "fail" if row["n"] == 2 else "pass"}) + "\n"
+        "n": row["n"], "answer_relevance": "pass", "faithfulness": "fail" if row["n"] == 2 else "pass"}) + "\n"
         for row in sample))
     labels = load_labels([labels_path], sample)
 
@@ -210,16 +213,38 @@ def test_validation_reports_agreement_with_the_labels_and_the_flip_rate(tmp_path
     assert len(client.calls) == 8  # a second, uncached call per judge per answer
     assert report["faithfulness"] == {"tp": 3, "fn": 0, "tn": 0, "fp": 1, "true_positive_rate": 1.0,
                                       "true_negative_rate": 0.0, "flips": 0, "flip_rate": 0.0}
-    assert report["relevance"]["flips"] == 4 and report["relevance"]["flip_rate"] == 1.0
-    assert report["relevance"]["true_positive_rate"] == 1.0 and report["relevance"]["true_negative_rate"] is None
+    assert report["answer_relevance"]["flips"] == 4 and report["answer_relevance"]["flip_rate"] == 1.0
+    assert report["answer_relevance"]["true_positive_rate"] == 1.0 and report["answer_relevance"]["true_negative_rate"] is None
 
-    labels_path.write_text('{"n": 1, "faithfulness": "pass", "relevance": "pass"}\n')
+    labels_path.write_text('{"n": 1, "faithfulness": "pass", "answer_relevance": "pass"}\n')
     with pytest.raises(ValueError, match="labels cover"):
         load_labels([labels_path], sample)
+    for bad in ('{"n": 1, "faithfulness": "yes", "answer_relevance": "pass"}\n',
+                '{"n": 1, "faithfulness": "pass", "answer_relevance": "pass"}\n' * 2):
+        labels_path.write_text(bad)
+        with pytest.raises(ValueError, match="bad or repeated"):
+            load_labels([labels_path], sample)
+
+
+def test_the_sample_is_balanced_on_each_criterion_when_the_verdicts_allow_it():
+    def rows(count, faithfulness, answer_relevance):
+        return [{"id": f"{faithfulness[0]}{answer_relevance[0]}{i}", "status": "ok", "passages": [], "answer": "a",
+                 "faithfulness": {"verdict": faithfulness}, "answer_relevance": {"verdict": answer_relevance}}
+                for i in range(count)]
+
+    results = [{"run": "keyword", "answers": rows(20, "pass", "pass") + rows(13, "pass", "fail") + rows(20, "fail", "fail")
+                + [{"id": "stopped", "status": "generator stopped: refusal", "passages": [], "answer": ""}]}]
+    sample = validation_sample(results, n=40)
+    for criterion in answers.CRITERIA:
+        assert sorted(row[criterion]["verdict"] for row in sample) == ["fail"] * 20 + ["pass"] * 20
+    # The same answer from the same passages in a second run is not drawn twice.
+    assert len(validation_sample([results[0], {**results[0], "run": "config"}], n=100)) == 53
+    with pytest.raises(ValueError, match="no judged answer"):
+        validation_sample([{"run": "none", "answers": []}])
 
 
 def test_preflight_fails_when_a_judge_passes_an_answer_that_must_fail():
-    passages = answers.gold_passages(GOLDEN_SET[:2], CORPUS)
+    passages = answers.gold_spans_in_context(GOLDEN_SET[:2], CORPUS)
     lenient = preflight(GOLDEN_SET[:2], passages, FakeClient(), Cache())  # the fake judges pass any answer
     assert not lenient["ok"] and len(lenient["rows"]) == 8
 
@@ -268,7 +293,7 @@ def test_the_dry_run_prints_the_same_estimate_every_time_without_importing_the_s
     arguments = ("estimate", "--corpus", FIXTURES / "corpus", "--golden-set",
                  FIXTURES / "golden_set.jsonl", "--chunk-size", "200")
     first = run_cli(*arguments)
-    assert "4 golden items" in first and "validation: second judge pass on 16 answers" in first
+    assert "4 golden items" in first and "validation: second judge pass on 12 answers" in first
     assert run_cli(*arguments, hash_seed="2") == first
 
 
@@ -296,19 +321,19 @@ def test_the_command_line_runs_every_step_and_a_rerun_prints_the_same_without_a_
         return capsys.readouterr().out, (tmp_path / f"{name}.json").read_bytes()
 
     first = {name: run(name) for name in answers.RUNS}
-    assert "run: none" in first["none"][0] and "faithfulness: 0.0%  relevance: 100.0%  both: 0.0%" in first["none"][0]
+    assert "run: none" in first["none"][0] and "faithfulness: 0.0%  answer_relevance: 100.0%  both: 0.0%" in first["none"][0]
     made = len(client.calls)
     assert {name: run(name) for name in answers.RUNS} == first and len(client.calls) == made
 
     main(["answers", "sample", "--results", *(str(tmp_path / f"{name}.json") for name in answers.RUNS), "--n", "8",
           "--sheets", "2", "--out-dir", str(tmp_path / "validation")])
     labels = tmp_path / "labels.jsonl"
-    labels.write_text("".join(json.dumps({"n": n, "faithfulness": "pass", "relevance": "pass"}) + "\n" for n in range(1, 9)))
+    labels.write_text("".join(json.dumps({"n": n, "faithfulness": "pass", "answer_relevance": "pass"}) + "\n" for n in range(1, 9)))
     capsys.readouterr()
     main(["answers", "validate", "--sample", str(tmp_path / "validation" / "sample.json"), "--labels", str(labels),
-          "--labeller", "claude-opus-5-5", *cache])
+          "--reviewer", "claude-opus-5-5", *cache])
     printed = capsys.readouterr().out
-    assert "against labels by claude-opus-5-5 (a model) on 8 answers" in printed
+    assert "against labels by the reviewer claude-opus-5-5 (a model) on 8 answers" in printed
     assert "faithfulness: true-positive rate 50.0% (4 of 8 labelled pass), true-negative rate n/a" in printed
 
     with pytest.raises(SystemExit, match="preflight failed"):  # the fake judges pass an answer to another query

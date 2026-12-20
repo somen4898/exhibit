@@ -17,7 +17,7 @@ from exhibit.evaluate import K, Config, evaluate, load_corpus, load_golden_set
 GENERATOR = "claude-haiku-5-5"
 JUDGE = "claude-sonnet-5-5"
 RUNS = ("keyword", "config", "gold", "none")
-CRITERIA = ("faithfulness", "relevance")
+CRITERIA = ("faithfulness", "answer_relevance")
 GOLD_CONTEXT = 200  # characters either side of a gold span in the gold run: the window the later reviews judged
 
 # Thinking cannot be turned off on the judge and counts as output, so both models run at the lowest effort.
@@ -171,8 +171,10 @@ def parse_faithfulness(entry, passages):
     """{verdict, claims: [{claim, chunk_id}]}: each claim with the chunk the judge says supports it, or None."""
     data = _judged(entry)
     try:
-        claims = [(str(claim["claim"]), int(claim["passage"])) for claim in data["claims"]]
-    except (KeyError, TypeError, ValueError):
+        claims = [(str(claim["claim"]), claim["passage"]) for claim in data["claims"]]
+        if any(type(number) is not int for _, number in claims):
+            raise TypeError
+    except (KeyError, TypeError):
         raise ValueError(f"the judge's response is malformed (claims): {entry['text']!r}") from None
     for claim, number in claims:
         if not 0 <= number <= len(passages):
@@ -192,7 +194,7 @@ def parse_relevance(entry):
 def judge(call, query, passages, answer, rep=0):
     """Both judges' verdicts on one answer. `call(request, rep)` gives a response."""
     return {"faithfulness": parse_faithfulness(call(faithfulness_request(passages, answer), rep), passages),
-            "relevance": parse_relevance(call(relevance_request(query, answer), rep))}
+            "answer_relevance": parse_relevance(call(relevance_request(query, answer), rep))}
 
 
 def _counting(client, cache):
@@ -226,7 +228,7 @@ def usage_report(used):
     return report
 
 
-def gold_passages(golden_set, corpus):
+def gold_spans_in_context(golden_set, corpus):
     """Per golden item, its gold spans (at most K) with GOLD_CONTEXT characters either side."""
     passages = {}
     for item in golden_set:
@@ -245,7 +247,7 @@ def run_passages(run, config, golden_set, corpus, **evaluate_options):
     Retrieval scores are deliberately not carried over: this layer never reports them.
     """
     if run == "gold":
-        return gold_passages(golden_set, corpus)
+        return gold_spans_in_context(golden_set, corpus)
     if run == "none":
         return {item["id"]: [] for item in golden_set}
     result = evaluate(config, golden_set, corpus, **evaluate_options)
@@ -300,7 +302,10 @@ def preflight(golden_set, passages, client, cache):
     usage, and whether every one of the three failed.
     """
     call, used = _counting(client, cache)
-    own = [call(generator_request(item["query"], passages[item["id"]]))["text"].strip() for item in golden_set]
+    generated = [call(generator_request(item["query"], passages[item["id"]])) for item in golden_set]
+    if any(entry["stop_reason"] != "end_turn" for entry in generated):
+        raise ValueError(f"the generator stopped early: {[entry['stop_reason'] for entry in generated]}")
+    own = [entry["text"].strip() for entry in generated]
     rows, ok = [], True
     for index, item in enumerate(golden_set):
         cases = (("own answer", own[index], None), ("empty", "", "fail"), ("I don't know", "I don't know.", "fail"),
@@ -315,31 +320,39 @@ def preflight(golden_set, passages, client, cache):
 
 
 def validation_sample(results, n=40, seed=0):
-    """About `n` judged answers from the runs' results, balanced across the judges' verdicts.
+    """About `n` judged answers from the runs' results, balanced between pass and fail on each criterion.
 
-    The four combinations of the two verdicts take turns giving a random answer until there are `n`.
+    Answers are drawn one at a time, at random within the four combinations of the two verdicts, each time
+    from the combination that leaves passes and fails closest to even on both criteria.
     """
     rng = random.Random(seed)
-    cells = {}
+    cells, seen = {}, set()
     for result in results:
         for row in result["answers"]:
-            if row["status"] == "ok":
+            # The same answer to the same query from the same passages in two runs is one answer.
+            same = json.dumps([row["id"], row["passages"], row.get("answer")])
+            if row["status"] == "ok" and same not in seen:
+                seen.add(same)
                 verdicts = tuple(row[criterion]["verdict"] for criterion in CRITERIA)
                 cells.setdefault(verdicts, []).append({"run": result["run"], **row})
+    if not cells:
+        raise ValueError("the results have no judged answer to sample")
     for verdicts in sorted(cells):
         cells[verdicts].sort(key=lambda row: (row["run"], row["id"]))
         rng.shuffle(cells[verdicts])
-    sample = []
+    sample, lead = [], [0] * len(CRITERIA)  # passes minus fails so far, per criterion
     while len(sample) < n and any(cells.values()):
-        for verdicts in sorted(cells):
-            if cells[verdicts] and len(sample) < n:
-                sample.append(cells[verdicts].pop())
+        step = lambda verdicts: [1 if verdict == "pass" else -1 for verdict in verdicts]
+        verdicts = min((v for v in sorted(cells) if cells[v]),
+                       key=lambda v: sum(abs(a + b) for a, b in zip(lead, step(v))))
+        lead = [a + b for a, b in zip(lead, step(verdicts))]
+        sample.append(cells[verdicts].pop())
     rng.shuffle(sample)  # so that position in the sheet says nothing about the verdicts
     return [{"n": number, **row} for number, row in enumerate(sample, start=1)]
 
 
 def labelling_sheet(sample):
-    """The sheet the labelling model reads: query, passages and answer. No verdicts and no run names."""
+    """The sheet the reviewer reads: query, passages and answer. No verdicts and no run names."""
     lines = [
         "# Answers to label", "",
         "For each answer give two labels, each `pass` or `fail`.", "",
@@ -348,7 +361,7 @@ def labelling_sheet(sample):
         " is not a claim. Do not judge completeness, relevance or style.",
         "- **relevance**: pass if the answer responds directly to what the query asks; fail if it is empty, says it"
         " cannot answer, or answers a different question. Do not judge whether it is correct or supported.", "",
-        'Reply with one JSON object per line and nothing else: `{"n": 1, "faithfulness": "pass", "relevance": "fail"}`.',
+        'Reply with one JSON object per line and nothing else: `{"n": 1, "faithfulness": "pass", "answer_relevance": "fail"}`.',
     ]
     for row in sample:
         lines += ["", f"## Answer {row['n']}", "", f"Query: {row['query']}", "", "Passages:", ""]
@@ -400,7 +413,7 @@ def validation_report(sample, labels, client, cache):
 
 
 # What the estimate assumes a response weighs, in output tokens (thinking included); a pilot replaces these.
-ASSUMED_OUTPUT_TOKENS = {"generator": 600, "faithfulness": 1000, "relevance": 500}
+ASSUMED_OUTPUT_TOKENS = {"generator": 600, "faithfulness": 1000, "answer_relevance": 500}
 ASSUMED_ANSWER = "word " * 160  # the generator is asked for at most 120 words; 800 characters
 CHARACTERS_PER_TOKEN = 3.0  # counted high: English runs near 4 on the old tokenizer, the current one gives ~30% more
 MARGIN = 1.5  # the estimate is multiplied by this before it is shown as the amount to approve
@@ -418,9 +431,9 @@ class Estimator:
 
     def create(self, *, model, system, messages, output_config, **_):
         schema = output_config.get("format", {}).get("schema")
-        kind = "generator" if schema is None else "faithfulness" if "claims" in schema["properties"] else "relevance"
+        kind = "generator" if schema is None else "faithfulness" if "claims" in schema["properties"] else "answer_relevance"
         text = {"generator": ASSUMED_ANSWER, "faithfulness": '{"claims": [], "verdict": "pass"}',
-                "relevance": '{"reason": "", "verdict": "pass"}'}[kind]
+                "answer_relevance": '{"reason": "", "verdict": "pass"}'}[kind]
         characters = len(system) + len(messages[0]["content"]) + (len(json.dumps(schema)) if schema else 0)
         return SimpleNamespace(
             model=model, stop_reason="end_turn", content=[SimpleNamespace(type="text", text=text)],
@@ -458,7 +471,7 @@ def estimate_table(rows):
         total += usage["cost_usd"]
     lines += [
         f"estimate: ${total:.2f}; with the margin of x{MARGIN:g}, the amount to approve: ${total * MARGIN:.2f}",
-        f"hard ceiling if every response ran to its max tokens: ${ceiling:.2f}",
+        f"ceiling if every response ran to its max tokens (input still as estimated): ${ceiling:.2f}",
         f"prices per million tokens (input, output): {GENERATOR} ${PRICES[GENERATOR][0]:.2f}, ${PRICES[GENERATOR][1]:.2f};"
         f" {JUDGE} ${PRICES[JUDGE][0]:.2f}, ${PRICES[JUDGE][1]:.2f}"
         " (platform.claude.com/docs/en/about-claude/pricing, read 2026-12-20)",
@@ -503,7 +516,8 @@ def run_answers(args):
     # Not on stdout: how many calls this run made differs between a first run and a re-run.
     print(f"API calls made: {cache.calls}; responses reused are in {args.answers_cache}", file=sys.stderr)
     if result["errors"]:
-        raise SystemExit(f"{len(result['errors'])} items have no verdict; run again to retry failed calls")
+        raise SystemExit(f"{len(result['errors'])} items have no verdict: a failed call is retried on the next run,"
+                         " a response that could not be read is cached and is not")
 
 
 def run_estimate(args):
@@ -518,9 +532,9 @@ def run_preflight(args):
     """`exhibit answers preflight`: the judges on known-bad answers, and the first measured usage."""
     golden_set, corpus = _inputs(args)
     golden_set = golden_set[: args.limit]
-    report = preflight(golden_set, gold_passages(golden_set, corpus), load_client(), Cache(args.answers_cache))
+    report = preflight(golden_set, gold_spans_in_context(golden_set, corpus), load_client(), Cache(args.answers_cache))
     for row in report["rows"]:
-        print(f"{row['id']:<12}{row['case']:<25}faithfulness={row['faithfulness']:<5}relevance={row['relevance']:<5}"
+        print(f"{row['id']:<12}{row['case']:<25}faithfulness={row['faithfulness']:<5}answer_relevance={row['answer_relevance']:<5}"
               f"both={row['both']:<5}" + (f"expected {row['expected']}" if row["expected"] else ""))
     for model in (GENERATOR, JUDGE):
         usage = report["usage"][model]
@@ -532,7 +546,7 @@ def run_preflight(args):
 
 
 def run_sample(args):
-    """`exhibit answers sample`: draw the answers to label; write the sample (with verdicts) and the sheets."""
+    """`exhibit answers sample`: draw the answers for the reviewer to label; write the sample (with verdicts) and the sheets."""
     results = [json.loads(Path(path).read_text(encoding="utf-8")) for path in args.results]
     sample = validation_sample(results, args.n)
     out = Path(args.out_dir)
@@ -547,11 +561,11 @@ def run_sample(args):
 
 
 def run_validate(args):
-    """`exhibit answers validate`: agreement with the labelling model, and the judge's run-twice flip rate."""
+    """`exhibit answers validate`: agreement with the reviewer, and the judge's run-twice flip rate."""
     sample = json.loads(Path(args.sample).read_text(encoding="utf-8"))
     labels = load_labels(args.labels, sample)
     report = validation_report(sample, labels, load_client(), Cache(args.answers_cache))
-    print(f"judge {JUDGE} against labels by {args.labeller} (a model) on {report['answers']} answers")
+    print(f"judge {JUDGE} against labels by the reviewer {args.reviewer} (a model) on {report['answers']} answers")
     for criterion in CRITERIA:
         r = report[criterion]
         print(f"{criterion}: true-positive rate {_percent(r['true_positive_rate'])} ({r['tp']} of {r['tp'] + r['fn']}"
@@ -559,7 +573,7 @@ def run_validate(args):
               f" {r['tn'] + r['fp']} labelled fail), flip rate on a second call {_percent(r['flip_rate'])}"
               f" ({r['flips']} of {report['answers']})")
     if args.out:
-        Path(args.out).write_text(json.dumps({"labeller": args.labeller, "judge": JUDGE, **report}, indent=1) + "\n",
+        Path(args.out).write_text(json.dumps({"reviewer": args.reviewer, "judge": JUDGE, **report}, indent=1) + "\n",
                                   encoding="utf-8")
 
 
@@ -598,7 +612,7 @@ def add_arguments(subcommands, models, rerankers, retrieval_methods):
     preflight_command = step("preflight", run_preflight, "check the judges on known-bad answers (a few paid calls)")
     preflight_command.add_argument("--limit", type=int, default=3, help="golden items to use")
     responses(preflight_command)
-    sample = step("sample", run_sample, "draw answers for the labelling model and write its sheets", data=False)
+    sample = step("sample", run_sample, "draw answers for the reviewer and write its sheets", data=False)
     sample.add_argument("--results", nargs="+", required=True, help="results files of the runs")
     sample.add_argument("--n", type=int, default=40)
     sample.add_argument("--sheets", type=int, default=4, help="how many sheets to split the answers over")
@@ -607,6 +621,6 @@ def add_arguments(subcommands, models, rerankers, retrieval_methods):
                     data=False)
     validate.add_argument("--sample", required=True, help="sample.json written by `answers sample`")
     validate.add_argument("--labels", nargs="+", required=True, help="JSONL of {n, faithfulness, relevance}")
-    validate.add_argument("--labeller", required=True, help="id of the model that wrote the labels")
+    validate.add_argument("--reviewer", required=True, help="id of the model that wrote the labels")
     validate.add_argument("--out", help="also write the report as JSON")
     responses(validate)
