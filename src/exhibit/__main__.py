@@ -1,6 +1,7 @@
 import argparse
 from pathlib import Path
 
+from exhibit import answers
 from exhibit.dense import MODELS, load_embedder
 from exhibit.errors import add_commands as add_error_commands
 from exhibit.evaluate import K, METRICS, RETRIEVAL_METHODS, Config, evaluate, load_corpus, load_golden_set
@@ -170,9 +171,10 @@ def main(argv=None):
 
     add_hole_commands(subcommands)
     add_error_commands(subcommands)
+    answers.add_arguments(subcommands, MODELS, RERANKERS, RETRIEVAL_METHODS)
 
     args = parser.parse_args(argv)
-    if args.command == "evaluate" and (args.retrieval in ("dense", "hybrid")) != bool(args.embedding_model):
+    if "retrieval" in args and (args.retrieval in ("dense", "hybrid")) != bool(args.embedding_model):
         parser.error("--retrieval dense or hybrid and --embedding-model go together")
     args.run(args)
 
