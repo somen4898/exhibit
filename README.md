@@ -95,6 +95,16 @@ uv run exhibit report --corpus DATA/opinions --cache-dir DATA/index
 - A second run changes only the rows of the report's last table, Timing. The first run of a config with a reranker scores its pairs (about 5 s a query on MPS); later runs read the cached scores.
 - The ladder is the `LADDER` list in `src/exhibit/report.py`. Only the method with the highest recall@10 at chunk size 1000 (ties by MRR@10) is run at chunk sizes 500 and 2000, and the command refuses a ladder that breaks that rule.
 
+## Error analysis
+
+[`docs/results/error-analysis.md`](docs/results/error-analysis.md) takes the 11 of 66 tuning-split queries that the recommended config (dense retrieval with the FLP model, the reranker, chunk size 1000) fails and gives each one cause: 5 ranking, 3 right opinion but wrong passage, 3 golden-set errors. The facts behind a label are computed; the labels were given by two models in separate passes and are recorded in `golden/error_labels.jsonl`. [`docs/results/error-listing.md`](docs/results/error-listing.md) has every failure with its gold spans and the ten chunks retrieved instead.
+
+```
+uv run exhibit error-listing --corpus DATA/opinions --cache-dir DATA/index     # needs --extra dense; writes the listing
+uv run exhibit record-error-labels --first FIRST.jsonl --review REVIEW.jsonl --labeller MODEL --reviewer MODEL
+uv run exhibit error-analysis --corpus DATA/opinions --cache-dir DATA/index    # writes the analysis from the label record
+```
+
 ## The baseline and the gate
 
 The baseline (`golden/baseline.json`) is the committed scores of the gate config (`golden/gate_config.json`, keyword search at chunk size 1000 for now) over the whole golden set: the golden set version, the corpus manifest hash, the config, the aggregates, and each query's metrics and the rank of its first relevant chunk. Only this command writes it, and its output is committed in the same pull request as the change that moved the numbers:
