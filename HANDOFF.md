@@ -106,11 +106,27 @@ Design is finished and approved (2026-12-19). The build is under way, one ticket
 - For ticket 09: at chunk size 2000, 78.6% of reranker pairs are over its 512-token limit and get truncated; 2000 leads the top 10 view only because it returns twice the text.
 - Caches added in `<data>/index`: FLP embeddings `3be4b83830d1df99` (500) and `437768cdce6df0c6` (2000); reranker scores for dense FLP at 500 and 2000; `rerank-e37da7c4effab6db.seconds.json` keeps first-run scoring times.
 
-### Running now (2026-12-20)
+### Ticket 08: hole filling, golden set v3, blind re-label (merged, PR #23)
 
-- Ticket 08 (hole filling, golden set v3, blind re-label): workspace "Exhibit 08", branch `ticket-08-hole-filling`. The new set is version 3, because version 2 was taken by the stricter reviews.
-- Ticket 11, stage 1 only (answer grading built and tested offline, plus the measured cost estimate; no API call): workspace "Exhibit 11", branch `ticket-11-answer-grading`, draft pull request with "Refs #12". Stage 2 (the paid runs) needs the owner's yes, an Anthropic API key (none is set in this environment) and ticket 09's recommended config.
-- Prompts are in `.scratch/prompts/` on the main checkout (git-ignored).
+- Golden set is **version 3**: the same 112 items (66 tuning, 46 held-out). 32 tuning items gained 78 extra gold spans found by hole filling; held-out items changed only in `version`. An added span is `{opinion_id, start, end, source: "hole-filling", reviewer, justification, confirmed_by, confirmation}`; the mined span stays first and is marked `source: "mined"` on items that have holes. `gold_spans` is a list of any length; any one relevant chunk is a hit.
+- How: `exhibit hole-listing` pooled the top 10 of all 8 ladder configs for the 55 tuning queries some config missed (1,209 merged passages). First pass (claude-opus-5-5, query and passage only): 91 yes; easy controls 15 of 15 and 15 of 15. The orchestrator asked for a confirmation pass (query and the quoted text in 200 characters of context): 81 of 91 confirmed, hard negative controls 20 of 20 rejected, positives 10 of 10 kept. Only confirmed holes with a span of at most 500 characters were added. Records: `golden/hole_review.jsonl`, `golden/hole_confirmation.jsonl`; `exhibit golden-set` rebuilds the set from the records and a test checks it.
+- Generic queries: 5 tuning queries have 5 or more gold spans (q-4340844 has 20, q-4347153 has 10). Reported, not changed.
+- Blind re-label: the reviewer agreed with its own earlier verdict on 17 of 20 (`golden/relabel.jsonl`, `docs/results/self-agreement.md`). It is a model agreeing with itself minutes later, and the file says so.
+- Baseline regenerated (keyword, 1000, v3, 112 queries): recall@10 0.4018, MRR@10 0.1820, nDCG@10 0.2335. All new hits are tuning queries.
+- Tuning v3, 66 queries (recall@10 / recall within 10,000 characters): keyword 0.5455 / 0.5455; bge-small 0.6667 / 0.6667; dense FLP 0.7121 / 0.7121; hybrid 0.5758 / 0.5758; hybrid + reranker 0.8182 / 0.8182; dense + reranker 0.8333 / 0.8333; dense + reranker 500: 0.6818 / 0.7424; 2000: 0.8636 / 0.8182. The report keeps a "mined gold spans only" column equal to the v2 numbers.
+- Readings on v3: dense FLP beats keyword; bge-small against keyword is within noise; hybrid is worse than dense; the reranker is a gain on both hybrid and dense (intervals exclude zero); dense + reranker against hybrid + reranker, and 2000 against 1000, are within noise; 500 is worse in the top 10 view.
+- **Tuning numbers are not comparable with held-out numbers**: holes were filled on tuning only, so held-out is scored on mined spans alone and reads lower.
+- Known and not fixed: `exhibit corpus-manifest` on v3 would draw different distractors because it reads all gold spans (ticket 09 is asked to fix or guard it).
+
+### Orchestrator decision: the recommended config (2026-12-20)
+
+Rule, fixed before the held-out split is scored: take the highest tuning recall within 10,000 characters; configs whose difference from it is within noise are tied; among tied configs prefer fewer parts, then less retrieved text. Result: **dense retrieval with the FLP model plus the reranker at chunk size 1000**. Hybrid plus reranker is tied but adds keyword search for nothing; chunk size 2000 is tied within the budget, returns twice the text in the top 10 and has 79% of reranker pairs truncated. Ticket 09 writes this up and scores the held-out split once; ticket 10 analyses this config's tuning failures.
+
+### Ticket 11, stage 1 (draft PR #22, not merged)
+
+- Branch `ticket-11-answer-grading`, workspace "Exhibit 11": `src/exhibit/answers.py` and `exhibit answers estimate|preflight|run|sample|validate`, tested offline with a fake client; the `anthropic` SDK is the optional extra `answers`. No API call has been made.
+- Estimate (input counted as characters / 3, output assumed): held-out split $4.67 ($7.01 with a 1.5 margin), tuning $6.40 ($9.60), all 112 $10.27 ($15.40). The first paid step is `preflight` (27 calls, a few cents), which measures real token use.
+- Stage 2 needs: the owner's yes on the amount (asked 2026-12-20, recommended the held-out split, up to $7; **no answer yet**), an Anthropic API key (none is set), the recommended config above, and `git merge origin/main` on the branch.
 
 ## How to work
 
