@@ -156,7 +156,7 @@ def test_the_listing_shows_a_failure_with_its_gold_span_its_facts_and_what_was_r
     assert section.count("### Retrieved, rank") == 10
     for cause, definition in CAUSES.items():
         assert cause in listing and definition in listing
-    assert "computed label" not in listing.lower()  # the labeller gets the facts, not a label
+    assert "computed label" not in listing.lower()  # the reviewer gets the facts, not a label
 
 
 def answers(**labels):
@@ -171,12 +171,12 @@ REVIEW[1]["answered_by"] = [2]
 
 
 def test_the_record_keeps_both_labels_and_the_reviewers_stands():
-    record = record_labels(FIRST, REVIEW, "labeller-model", "reviewer-model")
+    record = record_labels(FIRST, REVIEW, "first-model", "reviewer-model")
 
     assert [row["id"] for row in record] == sorted(FAILURES)
     row = next(row for row in record if row["id"] == "wrong-opinion")
     assert row == {"id": "wrong-opinion", "first_label": WRONG_OPINION, "first_justification": "because wrong-opinion",
-                   "labeller": "labeller-model", "label": GOLDEN_SET_ERROR, "justification": "because wrong-opinion",
+                   "first_reviewer": "first-model", "label": GOLDEN_SET_ERROR, "justification": "because wrong-opinion",
                    "reviewer": "reviewer-model", "agree": False, "answered_by": [2]}
     assert sum(row["agree"] for row in record) == 4
 
@@ -190,11 +190,11 @@ def test_the_record_keeps_both_labels_and_the_reviewers_stands():
 ])
 def test_the_record_refuses_a_pass_that_does_not_give_every_failure_one_known_label(first, review, message):
     with pytest.raises(ValueError, match=message):
-        record_labels(first, review, "labeller-model", "reviewer-model")
+        record_labels(first, review, "first-model", "reviewer-model")
 
 
 def test_the_analysis_counts_every_cause_and_lists_every_failure(rows):
-    record = record_labels(FIRST, REVIEW, "labeller-model", "reviewer-model")
+    record = record_labels(FIRST, REVIEW, "first-model", "reviewer-model")
 
     analysis = error_analysis(CONFIG, rows, record, GOLDEN_SET, CORPUS, notes="A recorded note.")
 
@@ -221,11 +221,13 @@ def test_the_analysis_counts_every_cause_and_lists_every_failure(rows):
 
 
 def test_the_analysis_refuses_a_record_that_does_not_label_every_failure_exactly_once(rows):
-    record = record_labels(FIRST, REVIEW, "labeller-model", "reviewer-model")
+    record = record_labels(FIRST, REVIEW, "first-model", "reviewer-model")
     with pytest.raises(ValueError, match="no label: split"):
         error_analysis(CONFIG, rows, [row for row in record if row["id"] != "split"], GOLDEN_SET, CORPUS)
     with pytest.raises(ValueError, match="more than one label: split"):
         error_analysis(CONFIG, rows, [*record, record[1]], GOLDEN_SET, CORPUS)
+    with pytest.raises(ValueError, match="one of"):
+        error_analysis(CONFIG, rows, [{**record[0], "label": [SPLIT, RANKING]}, *record[1:]], GOLDEN_SET, CORPUS)
     with pytest.raises(ValueError, match="not a failure: hit"):
         error_analysis(CONFIG, rows, [*record, {**record[0], "id": "hit"}], GOLDEN_SET, CORPUS)
 
@@ -238,5 +240,6 @@ def test_the_committed_record_gives_each_failure_one_known_label_and_the_analysi
     assert len(set(ids)) == len(ids)
     for row in record:
         assert row["label"] in CAUSES and row["first_label"] in CAUSES
-        assert row["reviewer"] != row["labeller"]
-        assert f"| {row['id']} | " in analysis
+        assert row["reviewer"] != row["first_reviewer"]
+        line = next(line for line in analysis.splitlines() if line.startswith(f"| {row['id']} | "))
+        assert f" | {row['label']} | {row['first_label']} | " in line  # the analysis was written from this record

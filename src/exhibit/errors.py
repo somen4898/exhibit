@@ -3,7 +3,7 @@
 `diagnose` runs the config and computes, for every query, the facts a cause
 label needs. The listing shows each failure with those facts, its gold spans
 and what was retrieved instead. Two passes label every failure with one cause:
-a first labeller and, separately, a reviewer (both models, ADR-0002) whose
+a first reviewer and, separately, a second reviewer (both models, ADR-0002) whose
 label stands. The analysis is written from the facts and the label record.
 """
 
@@ -191,13 +191,17 @@ def render_listing(rows, golden_set, corpus):
     return "\n".join(sections)
 
 
-def record_labels(first, review, labeller, reviewer):
+def _known(label):
+    return isinstance(label, str) and label in CAUSES
+
+
+def record_labels(first, review, first_reviewer, reviewer):
     """Join the two labelling passes into the label record: one row per failure, ordered by id.
 
     Each pass is a list of {id, label, justification}; the review may add
     `answered_by`, the ranks of retrieved chunks that answer the query. Both
     must label the same failures, each once, with one of CAUSES. The
-    reviewer's label is the row's `label`; the first labeller's is kept
+    reviewer's label is the row's `label`; the first reviewer's is kept
     beside it, with whether they agree.
     """
     passes = []
@@ -206,7 +210,7 @@ def record_labels(first, review, labeller, reviewer):
         if len(set(ids)) < len(ids):
             raise ValueError(f"the {name} labels a failure twice")
         for answer in answers:
-            if not isinstance(answer.get("label"), str) or answer["label"] not in CAUSES:
+            if not _known(answer.get("label")):
                 raise ValueError(f"{answer['id']}, {name}: the label must be one of {list(CAUSES)}")
             if not answer.get("justification"):
                 raise ValueError(f"{answer['id']}, {name}: no justification")
@@ -216,7 +220,7 @@ def record_labels(first, review, labeller, reviewer):
         raise ValueError(f"the two passes label different failures: {sorted(set(first) ^ set(review))}")
     return [
         {"id": id, "first_label": first[id]["label"], "first_justification": first[id]["justification"],
-         "labeller": labeller, "label": review[id]["label"], "justification": review[id]["justification"],
+         "first_reviewer": first_reviewer, "label": review[id]["label"], "justification": review[id]["justification"],
          "reviewer": reviewer, "agree": first[id]["label"] == review[id]["label"],
          **({"answered_by": review[id]["answered_by"]} if review[id].get("answered_by") else {})}
         for id in sorted(first)
@@ -242,13 +246,13 @@ def error_analysis(config, rows, labels, golden_set, corpus, notes=""):
             raise ValueError(f"{problem}: {', '.join(ids)}")
     labels = {label["id"]: label for label in labels}
     for label in labels.values():
-        if label["label"] not in CAUSES:
+        if not _known(label["label"]):
             raise ValueError(f"{label['id']}: the label must be one of {list(CAUSES)}")
     items = {item["id"]: item for item in golden_set}
     counts = Counter(label["label"] for label in labels.values())
     agreed = sum(label["agree"] for label in labels.values())
     by_rule = sum(labels[row["id"]]["label"] == rule_label(row) for row in failures)
-    labellers, reviewers = (sorted({label[key] for label in labels.values()}) for key in ("labeller", "reviewer"))
+    first_reviewers, reviewers = (sorted({label[key] for label in labels.values()}) for key in ("first_reviewer", "reviewer"))
     settings = ", ".join(f"{key} {value}" for key, value in asdict(config).items())
 
     parts = [
@@ -260,9 +264,9 @@ def error_analysis(config, rows, labels, golden_set, corpus, notes=""):
         "**What is computed and what is recorded.** The failures, the ranks, the other facts, the label the rule "
         "gives, the tables and the choice of the five write-ups are computed by the command from the cached "
         "embeddings and reranker scores, and come out the same on every run. The cause labels and their "
-        "justifications are recorded in `golden/error_labels.jsonl`, and the section \"Reading the counts\" is "
-        "recorded in `golden/error_notes.md`. Every label was given by a model, not a person: a first pass by "
-        f"`{'`, `'.join(labellers)}`, then a separate pass by the reviewer `{'`, `'.join(reviewers)}` in a fresh "
+        "justifications are recorded in `golden/error_labels.jsonl`" + (", and the section \"Reading the counts\" is "
+        "recorded in `golden/error_notes.md`" if notes else "") + ". Every label was given by a model, not a person: a first pass by "
+        f"`{'`, `'.join(first_reviewers)}`, then a separate pass by the reviewer `{'`, `'.join(reviewers)}` in a fresh "
         "context that saw the query, the gold spans, the retrieved chunks, the facts and the definitions, and not "
         "the first label. [`error-listing.md`](error-listing.md) is exactly what both read.",
         "## Counts per cause",
@@ -339,9 +343,7 @@ def error_analysis(config, rows, labels, golden_set, corpus, notes=""):
                 for row in generic]),
     ]
     if notes:
-        parts += ["## Reading the counts",
-                  f"Recorded, not computed: written by `{'`, `'.join(labellers)}` after reading the counts above.",
-                  notes.strip()]
+        parts += ["## Reading the counts", notes.strip()]
     return "\n\n".join(parts) + "\n"
 
 
@@ -363,7 +365,7 @@ def run_error_listing(args):
 
 
 def run_record_error_labels(args):
-    record = record_labels(read_jsonl(args.first), read_jsonl(args.review), args.labeller, args.reviewer)
+    record = record_labels(read_jsonl(args.first), read_jsonl(args.review), args.first_reviewer, args.reviewer)
     write_jsonl(args.out, record)
     print(f"the two passes agree on {sum(row['agree'] for row in record)} of {len(record)} failures")
     for row in record:
@@ -375,7 +377,7 @@ def run_record_error_labels(args):
 def run_error_analysis(args):
     rows, tuning, corpus = _diagnose_tuning(args)
     labels = read_jsonl(args.labels)
-    notes = Path(args.notes).read_text(encoding="utf-8") if Path(args.notes).exists() else ""
+    notes = Path(args.notes).read_text(encoding="utf-8")
     Path(args.out).write_text(error_analysis(RECOMMENDED, rows, labels, tuning, corpus, notes), encoding="utf-8")
     counts = Counter(label["label"] for label in labels)
     print(f"{len(labels)} failures of {len(rows)} tuning-split queries, each with exactly one cause label")
@@ -399,6 +401,6 @@ def add_commands(subcommands):
             "list every tuning-split query the recommended config fails, with what was retrieved instead",
             **run_options, out="docs/results/error-listing.md")
     command("record-error-labels", run_record_error_labels, "join the two labelling passes into the label record",
-            first=None, review=None, labeller=None, reviewer=None, out=record)
+            first=None, review=None, first_reviewer=None, reviewer=None, out=record)
     command("error-analysis", run_error_analysis, "write the error analysis from the label record",
             **run_options, labels=record, notes="golden/error_notes.md", out="docs/results/error-analysis.md")

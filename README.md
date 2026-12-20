@@ -101,7 +101,7 @@ uv run exhibit report --corpus DATA/opinions --cache-dir DATA/index
 
 ```
 uv run exhibit error-listing --corpus DATA/opinions --cache-dir DATA/index     # needs --extra dense; writes the listing
-uv run exhibit record-error-labels --first FIRST.jsonl --review REVIEW.jsonl --labeller MODEL --reviewer MODEL
+uv run exhibit record-error-labels --first FIRST.jsonl --review REVIEW.jsonl --first-reviewer MODEL --reviewer MODEL
 uv run exhibit error-analysis --corpus DATA/opinions --cache-dir DATA/index    # writes the analysis from the label record
 ```
 
