@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from exhibit.evaluate import Config, load_corpus, load_golden_set
-from exhibit.report import OUTSIDE_NOISE, WITHIN_NOISE, ladder_report, paired_comparison
+from exhibit.report import OUTSIDE_NOISE, WITHIN_NOISE, ladder_report, paired_comparison, recall_interval
 from test_dense import WordEmbedder
 from test_hybrid_and_rerank import RopeReranker
 
@@ -83,14 +83,14 @@ LADDER = [
 ]
 
 
-def write_report(tmp_path, versions=(7,), ladder=LADDER):
+def write_report(tmp_path, versions=(7,), ladder=LADDER, held_out=("balloon-warrant",), **options):
     golden_set = load_golden_set(FIXTURES / "golden_set.jsonl")
     for number, item in enumerate(golden_set):
         item["version"] = versions[number % len(versions)]
-        item["split"] = "held-out" if item["id"] == "balloon-warrant" else "tuning"
+        item["split"] = "held-out" if item["id"] in held_out else "tuning"
     return ladder_report(ladder, golden_set, load_corpus(FIXTURES / "corpus"), "abc123",
                          load_embedder=lambda model: WordEmbedder(), load_reranker=lambda model: RopeReranker(),
-                         cache_dir=tmp_path, notes=["- **Added step:** a note."])
+                         cache_dir=tmp_path, notes=["- **Added step:** a note."], **options)
 
 
 def rows(report):
@@ -168,3 +168,62 @@ def test_only_the_best_method_may_be_run_at_another_chunk_size(tmp_path):
 
     assert "dense, fake, 100" in write_report(
         tmp_path, ladder=[*LADDER[:3], ("dense, fake, 100", Config(100, "dense", embedding_model="fake"), ("dense, fake",))])
+
+
+def test_a_configs_own_interval_is_around_its_recall_and_closes_when_every_query_agrees():
+    assert recall_interval(result("xxxx")) == (1, 1)
+    low, high = recall_interval(result("xx......"))
+    assert 0 <= low < 0.25 < high < 1
+    assert recall_interval(result("xx......")) == (low, high)
+
+
+HELD_OUT = ("deposit-deadline", "late-delivery-damages")
+
+
+def test_the_held_out_report_scores_only_that_split_beside_the_tuning_split_on_mined_gold_spans(tmp_path):
+    report = write_report(tmp_path, held_out=HELD_OUT, split="held-out")
+
+    assert report.startswith("# The config ladder on the held-out split\n\nWritten by `exhibit report --split held-out`.")
+    assert "the held-out split, 2 of the 4 golden items of golden set v7." in report
+    assert "comparable with the tuning ladder's \"mined gold spans only\" column" in report
+    assert "Best method" not in report
+    # Keyword hits both held-out queries, so every resample does; of the two tuning queries it hits one.
+    (keyword,) = [row for row in rows(report) if row[:2] == ["keyword", "200"]]
+    assert (keyword[2], keyword[-2:]) == ("1.0000", ["[1.0000, 1.0000]", "0.5000"])
+    assert ["Config", "holding (1)", "rule (1)"] in rows(report)
+    assert "better" not in report and "improve" not in report
+
+
+def test_the_held_out_report_says_for_every_step_whether_the_two_splits_read_the_same(tmp_path):
+    report = write_report(tmp_path, held_out=HELD_OUT, split="held-out", recommended="keyword")
+
+    against = report.split("## Against the tuning split")[1].split("## Timing")[0]
+    # The null run loses keyword's one tuning hit and both held-out hits: with two queries only the second
+    # interval stays below zero.
+    assert ["null run", "keyword", "-0.5000", "[-1.0000, +0.0000]", "-1.0000", "[-1.0000, -1.0000]",
+            "different: within noise on the tuning split only"] in rows(against)
+    assert "steps have the same reading on both splits" in against
+    assert "- **Held-out:** keyword (1.0000), " in against
+    assert 'The recommended config is "keyword".' in against
+    assert "On held-out recall@10 no config is above it (1.0000)." in against
+    assert 'it is not the highest' in write_report(tmp_path, held_out=HELD_OUT, split="held-out", recommended="null run")
+
+
+def test_the_tuning_column_of_the_held_out_report_leaves_out_gold_spans_added_by_hole_filling(tmp_path):
+    def tuning_column(golden_set_path):
+        golden_set = load_golden_set(golden_set_path)
+        for item in golden_set:
+            item["version"], item["split"] = 3, "held-out" if item["id"] in HELD_OUT else "tuning"
+            if item["id"] == "tainted-evidence":  # keyword misses it; its one result as a hole would make it a hit
+                item["gold_spans"].append({"opinion_id": "marlow-v-quill", "start": 340, "end": 455, "source": "hole-filling"})
+        report = ladder_report(LADDER[:2], golden_set, load_corpus(FIXTURES / "corpus"), "abc123", cache_dir=tmp_path,
+                               split="held-out")
+        return [row[-1] for row in rows(report) if row[:2] == ["keyword", "200"]]
+
+    assert tuning_column(FIXTURES / "golden_set.jsonl") == ["0.5000"]
+
+
+def test_a_method_that_is_not_the_best_on_the_held_out_split_does_not_stop_its_report(tmp_path):
+    ladder = [*LADDER[:3], ("keyword, 100", Config(100, "keyword"), ("keyword",))]  # refused on the tuning split
+
+    assert "| keyword, 100 | 100 |" in write_report(tmp_path, ladder=ladder, split="held-out")
