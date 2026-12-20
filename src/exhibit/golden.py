@@ -27,7 +27,7 @@ REASONS = {
     "boilerplate": "many opinions state the passage in near-identical words",
     "vague": "the query is too vague to have this gold span as its answer",
 }
-# The second review: each question's answers, the passing one first, and the reason code for failing it.
+# The second review: each question's answers, the passing one first, then the question each reason code fails.
 SECOND_ANSWERS = {
     "answered": ("yes", "partly", "no"),
     "specific": ("specific", "generic"),
@@ -157,7 +157,7 @@ def second_review_items(review, categories):
     categorised = sorted(row["id"] for row in review if "query" in row and row.get("used", True))
     for number, query_of in enumerate(rng.sample(categorised, DECOYS), start=1):
         span_of = rng.choice([id for id in categorised if categories["items"][id] != categories["items"][query_of]])
-        free = [number for number in range(1, SHEETS + 1) if number not in (sheet[query_of], sheet[span_of])]
+        free = [other for other in range(1, SHEETS + 1) if other not in (sheet[query_of], sheet[span_of])]
         items.append({"id": f"decoy-{number:02}", "decoy": True, "query_of": query_of, "span_of": span_of,
                       "sheet": rng.choice(free)})
     rng.shuffle(items)
@@ -188,6 +188,9 @@ def record_second_review(items, answers, reviewer):
     needs the passing answer to all four questions, and a rejection's reason
     must name a question the reviewer answered otherwise.
     """
+    numbers = [answer["n"] for answer in answers]
+    if len(set(numbers)) < len(numbers) or set(numbers) - {item["n"] for item in items}:
+        raise ValueError("answers repeat an item number or give one that is on no sheet")
     answers = {answer["n"]: answer for answer in answers}
     rows = []
     for item in items:
@@ -365,7 +368,7 @@ def run_golden_set(args):
     categories = json.loads(Path(args.categories).read_text(encoding="utf-8"))
     items = build_golden_set(
         read_jsonl(args.candidates), read_jsonl(args.review), categories, read_jsonl(args.second_review),
-        json.loads(Path(args.manifest).read_text()),
+        json.loads(Path(args.manifest).read_text(encoding="utf-8")),
     )
     write_jsonl(args.out, items)
     print(f"{'category':<24}{'tuning':>8}{'held-out':>10}")

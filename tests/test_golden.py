@@ -208,6 +208,37 @@ def test_second_review_with_a_missing_answer_is_refused():
         record_second_review(items, [{"n": item["n"], **KEEP} for item in items[:-1]], "second-model")
 
 
+def test_second_review_with_a_repeated_or_unknown_item_number_is_refused():
+    _, rows, categories = passed(40)
+    items = second_review_items(rows, categories)
+    answers = [{"n": item["n"], **KEEP} for item in items]
+    for extra in ({"n": 5, **KEEP}, {"n": 51, **KEEP}):
+        with pytest.raises(ValueError, match="item number"):
+            record_second_review(items, answers + [extra], "second-model")
+
+
+def test_second_review_commands_print_a_sheet_and_write_the_record(tmp_path, capsys):
+    candidates, rows, categories = passed(40)
+    for name, content in (("candidates", candidates), ("review", rows)):
+        (tmp_path / name).write_text("".join(json.dumps(row) + "\n" for row in content))
+    (tmp_path / "categories").write_text(json.dumps(categories))
+    paths = ["--review", str(tmp_path / "review"), "--categories", str(tmp_path / "categories")]
+
+    main(["second-review-sheet", *paths, "--candidates", str(tmp_path / "candidates"),
+          "--corpus", str(FIXTURES / "corpus"), "--sheet", "7"])
+    sheet = capsys.readouterr().out
+    assert sheet.startswith("# Review sheet") and "## Item 50\n" in sheet and "## Item 1\n" not in sheet
+
+    (tmp_path / "answers").write_text("".join(
+        json.dumps({"n": n, **KEEP} | ({"standalone": "fragment", "verdict": "reject", "reason": "fragment"} if n < 3 else {}))
+        + "\n" for n in range(1, 51)
+    ))
+    main(["record-second-review", *paths, "--answers", str(tmp_path / "answers"), "--reviewer", "second-model",
+          "--out", str(tmp_path / "review2")])
+    assert len(read_jsonl(tmp_path / "review2")) == 50
+    assert "wrote 50 second review rows" in capsys.readouterr().out
+
+
 def test_items_the_second_review_rejects_leave_the_golden_set_and_the_rest_keep_everything_but_the_version():
     candidates, rows, categories = passed(MIN_ITEMS + 10)
     v1 = build_golden_set(candidates, rows, categories)
@@ -356,7 +387,7 @@ def test_committed_golden_set_is_what_both_review_records_and_the_seed_give():
             assert [item[key] for key in ("query", "category", "split")] == [
                 v1[item["id"]][key] for key in ("query", "category", "split")
             ]
-    assert {item["version"] for item in GOLDEN_SET} == {1 if ids == set(v1) else 2}
+    assert ids != set(v1) and {item["version"] for item in GOLDEN_SET} == {2}
 
 
 def test_committed_second_review_record_covers_every_passed_item_and_the_decoys():
