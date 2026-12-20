@@ -234,6 +234,6 @@ def run_spot_check(args):
         f"# Optional spot check of {SPOT_CHECK} golden items\n\n"
         "The golden set is model-reviewed; nobody has checked these items. For each one, write `agree` after "
         "**Agree or disagree:** if the gold span answers the query, otherwise `disagree` and a few words on why.\n"
-        "The agreement rate is the number of `agree` out of {SPOT_CHECK}.\n"
+        f"The agreement rate is the number of `agree` out of {SPOT_CHECK}.\n"
     )
     print(render_sheet([c for c in read_jsonl(args.candidates) if item_id(c) in chosen], args.corpus, notes))

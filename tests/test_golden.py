@@ -198,3 +198,14 @@ def test_committed_corpus_manifest_has_every_cited_opinion_and_no_citing_opinion
     assert len(manifest) == 1000
     assert {span["opinion_id"] for item in GOLDEN_SET for span in item["gold_spans"]} <= set(manifest)
     assert not {item["citing_opinion"] for item in GOLDEN_SET} & set(manifest)
+
+
+def test_spot_check_sheet_has_20_golden_items_and_no_unfilled_placeholder(capsys):
+    main(["spot-check", "--corpus", str(FIXTURES / "corpus"),
+          "--candidates", str(FIXTURES / "spot_check_candidates.jsonl"),
+          "--golden-set", str(FIXTURES / "spot_check_golden_set.jsonl")])
+    sheet = capsys.readouterr().out
+    assert sheet.count("\n## q-") == 20
+    assert "out of 20." in sheet
+    assert "{" not in sheet and "}" not in sheet
+    assert sheet.count("**Agree or disagree:**") == 21  # the instructions and one per golden item
