@@ -4,7 +4,7 @@ Design is finished and approved (2026-12-19). The build is under way, one ticket
 
 ## Where things are
 
-- **Spec:** GitHub issue #1 on `somen4898/exhibit` (private). Approved by the user.
+- **Spec:** GitHub issue #1 on `somen4898/exhibit`. Approved by the user. The repo was made public on 2026-12-20 at the owner's instruction, so Actions minutes are free and branch protection is available.
 - **Tickets:** issues #2 to #13, titled `01:` to `12:`, sub-issues of #1 with native blocked-by links. Closed tickets are listed under "What is built".
 - **Vocabulary:** `GLOSSARY.md`. Use its terms in code, tests and issues.
 - **Decisions:** `docs/adr/` (0001 corpus choice, 0002 how the golden set is built).
@@ -66,6 +66,6 @@ The build is run from Paradev. The repo is the Paradev project `exhibit` (projec
 - The user decided the golden set is model-reviewed, not human-reviewed (ADR-0002, amended). Tickets 03, 08, 10 and 11 say they need the human reviewer; they don't. A model reviewer does that work in a separate pass, and its model id is recorded. Never write "human-reviewed" anywhere. Offer the user an optional spot check of 20 random items in ticket 03.
 - Ticket 11 spends money (about $6 estimated). Show the measured cost and get a yes first.
 - The triage labels were deliberately not created, so tickets carry no `ready-for-agent` label.
-- The repo stays private until the README and results are in place; the user decides when to flip it.
+- The repo is public (owner's decision, 2026-12-20), before the README and results are finished. The README must not overclaim in the meantime.
 - The Find Case Law site asks AI agents not to fetch from it. Not needed for this project; don't.
 - Unmeasured risk: how long the gate takes on a GitHub hosted runner. Ticket 04 records it; ticket 09 decides the fallback if it is too slow.
