@@ -123,7 +123,8 @@ The first review passed 151 of 200 candidates and looked lenient, so the passed 
 - `golden/review.jsonl`: the decision on every candidate, with the drafted query, the reason for a rejection, and the drafter and reviewer model ids.
 - `golden/review2.jsonl` and `golden/review3.jsonl`: the second and third reviews' answers, justification and verdict on every item they covered and on the decoys.
 - `golden/categories.json`: the category definitions and each golden item's category.
-- `golden/golden_set.jsonl`: the golden items, each with `"version": 2`, the reviews it passed with their model ids, and its `split` (`tuning` or `held-out`).
+- `golden/golden_set.jsonl`: the golden items, each with `"version": 3`, the reviews it passed with their model ids, and its `split` (`tuning` or `held-out`). Version 3 is version 2 plus the gold spans added by hole filling (below).
+- `golden/hole_review.jsonl` and `golden/relabel.jsonl`: the hole review's verdict on every passage it read, and the blind re-label.
 - `golden/word_overlap.txt`: the output of `exhibit overlap` for this golden set and corpus.
 - `golden/corpus_manifest.json`: the 1,000 opinions of the corpus with a sha256 each. `exhibit.evaluate.manifest_hash` gives the hash that identifies the corpus.
 
@@ -143,5 +144,22 @@ uv run exhibit spot-check --corpus DATA/opinions > docs/spot-check-20.md       #
 ```
 
 - **Split**: drawn for v1, random within each category, 60% tuning and 40% held-out, seed 0. Items that passed the later reviews have the split they had in v1, so categories are no longer exactly 60/40. `golden-set` always gives the same file, and a test checks the committed one against it.
-- **Word overlap**: the share of a query's distinct terms (stopwords removed, the rest stemmed, as keyword search sees them) that also occur in its gold span. `overlap` prints it for each golden item, the median, and the low-overlap and high-overlap halves.
+- **Word overlap**: the share of a query's distinct terms (stopwords removed, the rest stemmed, as keyword search sees them) that also occur in its mined gold span. `overlap` prints it for each golden item, the median, and the low-overlap and high-overlap halves.
 - **Corpus**: the cited opinions of the golden items plus distractors drawn with seed 0 from the other cited opinions mining located. No citing opinion is in it.
+
+## Hole filling and golden set v3
+
+A hole is a passage that answers a query but is not recorded as a gold span, so a config that retrieves it is scored as a miss. For the 55 of 66 tuning queries that at least one of the ladder's eight configs missed, the top 10 results of all eight were pooled into 1,209 passages (1.8 million characters), and `claude-opus-5-5` read each with only the query beside it. It said 91 answer their query and quoted the sentences that do; 88 quotes became extra gold spans on 33 tuning queries (3 were over the 500-character limit). 15 of 15 hidden positive controls were answered yes and 15 of 15 negative controls no. `golden/README.md` has the method, the record format and the limits.
+
+- **Tuning split only.** The held-out split is still scored on mined gold spans alone, so tuning numbers are no longer comparable with held-out numbers at the same strictness. `docs/results/tuning-ladder.md` scores every config both ways. The tuning tables above are on golden set v2, which is the mined spans alone.
+- **The baseline moved with the golden set, not the search**: keyword recall@10 over the 112 queries is 0.2679 on v2 and 0.4107 on v3. With the old baseline the gate fails with "The baseline cannot be compared with this run", until `exhibit baseline` is run and committed.
+- **Blind re-label**: the same reviewer model judged 20 earlier items again without seeing its first verdict and agreed with itself on 17 of 20 ([`docs/results/self-agreement.md`](docs/results/self-agreement.md)). That is a model's agreement with itself, not with a person.
+
+```
+uv run exhibit hole-listing --corpus DATA/opinions --cache-dir DATA/index --out LISTING.jsonl   # needs --extra dense
+uv run exhibit hole-sheet --corpus DATA/opinions --sheet 1                                      # what the reviewer reads, sheet 1 of 42
+uv run exhibit record-holes --corpus DATA/opinions --listing LISTING.jsonl --answers ANSWERS.jsonl --reviewer MODEL
+uv run exhibit golden-set                                                                       # golden set v3
+uv run exhibit relabel-sheet --corpus DATA/opinions --sheet 1                                   # the blind re-label, sheet 1 of 2
+uv run exhibit record-relabel --answers ANSWERS.jsonl --reviewer MODEL
+```
