@@ -38,6 +38,18 @@ Design is finished and approved (2026-12-19). The build is under way, one ticket
 - Accepted gaps: block quotes without quote marks are not detected; boilerplate that appears in several cited opinions is not detected; parallel printings that do not list each other's citation are not merged; `exhibit mine` always reads `DATA_DIR/manifest.json`; a leading `[w]hen` can match "Then".
 - `data/opinions/` holds all 3,430 stored opinions, more than the final corpus, so evaluating on the real corpus needs a way to load only the opinions a manifest lists (ticket 03).
 
+**Ticket 03 (#4, PR #16, merged 2026-12-20): golden set v1 and the fixed corpus.** 54 tests.
+
+- `golden/golden_set.jsonl`: 120 golden items, version 1 (an integer `version` field on every item), 72 tuning and 48 held-out. Keys: `id` (`q-<citing opinion id>`), `version`, `query`, `category`, `gold_spans`, `citing_opinion`, `review` (accepted or reworded), `drafter`, `reviewer`, `split` (tuning or held-out). `load_golden_set` is unchanged.
+- Drafter `claude-fable-5-2`, reviewer `claude-opus-5-5` in a separate pass with a fresh context: different models, same family. Of 200 candidates, 151 passed (144 accepted, 7 reworded) and 49 were rejected (30 boilerplate, 18 fragment, 1 not answered); a seeded 120 are used. All 200 decisions are in `golden/review.jsonl`. The review may be lenient; the worker flagged q-4340862, q-4340924, q-4347345 and q-6055613 as borderline accepts.
+- Seven categories by area of law, defined in `golden/categories.json`: civil-procedure, commercial, constitutional, criminal, labor-employment, regulatory, sentencing-postconviction (12 to 25 items each). Split is 60/40 within each category, seed 0.
+- `golden/corpus_manifest.json`: 1,000 opinions (119 cited opinions of golden items plus 881 seeded distractors), 47,831,856 characters, 56,603 chunks at chunk size 1000. All 419 mined citing opinions are excluded. `exhibit.evaluate.manifest_hash(path)` is the sha256 of the file: `2ca28a8dc3f194a9aca17d309edd8317f671a85758d2664261a63c17bfecbd90`.
+- Evaluate on the real corpus: `uv run exhibit evaluate --corpus <data>/opinions --manifest golden/corpus_manifest.json --golden-set golden/golden_set.jsonl --chunk-size 1000 [--retrieval keyword|oracle|null]`; in code, `load_corpus(dir, manifest_path)`. `uv run exhibit fetch --data-dir <data> --manifest golden/corpus_manifest.json` fetches and verifies exactly the corpus (1,000 JSON files on an empty cache).
+- Sanity run (not the baseline): oracle 1.0, null 0.0, keyword recall@10 0.2667, MRR@10 0.1204, nDCG@10 0.1545, about 6 s. Keyword search is low because queries paraphrase heavily: median word overlap 0.0588, 34 queries share no term with their gold span; recall@10 is 0.1667 on the low-overlap half and 0.3667 on the high-overlap half. One point of recall is 1.2 queries of 120.
+- Word overlap: `exhibit.golden.word_overlap(golden_set, corpus) -> {overlap, median, low, high}`; the v1 report is `golden/word_overlap.txt`. Other commands: `exhibit review-sheet`, `record-review`, `golden-set`, `corpus-manifest`, `overlap`, `spot-check`. `exhibit.keyword.tokenize` is now public.
+- `golden/review.jsonl` cannot be regenerated from git (it needs the session's drafts and decisions); the manifest needs the shared data directory.
+- Owner spot check: `docs/spot-check-20.md` (20 seeded items). The owner said on 2026-12-20 they will do it. Until the agreement rate is recorded here, nothing may say it was done.
+
 ## How to work
 
 The build is run from Paradev. The repo is the Paradev project `exhibit` (project id `4b5a664b-6579-464c-9216-41ae16263c7b`).

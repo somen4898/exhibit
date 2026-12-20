@@ -116,6 +116,9 @@ The model that writes an answer from the retrieved chunks.
 A different model from the generator that marks each answer pass or fail on one criterion at a time.
 _Avoid_: grader, evaluator, scorer
 
+**Drafter**:
+The model that writes the first version of each query from a candidate. A different model from the reviewer.
+
 **Reviewer**:
 The model that accepts, rewords or rejects candidates, fills holes and labels failure causes. Not the judge, and not a person.
 _Avoid_: annotator, labeller
