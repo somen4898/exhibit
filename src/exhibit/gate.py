@@ -6,7 +6,7 @@ from pathlib import Path
 
 from exhibit.evaluate import METRICS, Config, evaluate, load_corpus, load_golden_set, manifest_hash
 
-THRESHOLD = Fraction(1, 100)  # the drop in recall@10 the gate allows
+ALLOWED_DROP = Fraction(1, 100)  # the drop in recall@10 the gate allows
 
 
 def evaluate_gate_config(config_path, golden_set_path, corpus_dir, manifest_path):
@@ -40,7 +40,7 @@ def evaluate_gate_config(config_path, golden_set_path, corpus_dir, manifest_path
 def compare(baseline, current):
     """Compare two evaluations; return {passed, message, flipped}.
 
-    Fails when recall@10 dropped by more than THRESHOLD, or when the two were
+    Fails when recall@10 dropped by more than ALLOWED_DROP, or when the two were
     not scored on the same golden set and corpus. `flipped` lists the queries
     that went from hit to miss or back, with the old and new rank of the first
     relevant chunk (None when none is in the top 10).
@@ -64,15 +64,15 @@ def compare(baseline, current):
         for query in current["queries"]
         if (old_ranks[query["id"]] is None) != (query["rank"] is None)
     ]
-    # Whole hits over whole queries as exact fractions, so rounding error can never move the threshold.
+    # Whole hits over whole queries as exact fractions, so rounding error can never move the line.
     old, new = (
         Fraction(sum(query["rank"] is not None for query in record["queries"]), len(record["queries"]))
         for record in (baseline, current)
     )
-    passed = old - new <= THRESHOLD
+    passed = old - new <= ALLOWED_DROP
     lines = [
         f"gate {'passed' if passed else 'FAILED'}: recall@10 went from {float(old):.4f} to {float(new):.4f} "
-        f"over {len(current['queries'])} queries; the gate allows a drop of {float(THRESHOLD)}.",
+        f"over {len(current['queries'])} queries; the gate allows a drop of {float(ALLOWED_DROP)}.",
         f"{len(flipped)} flipped queries (rank of the first relevant chunk in the top 10, baseline -> this run):",
     ]
     for query in flipped:

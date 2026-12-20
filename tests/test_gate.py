@@ -38,7 +38,7 @@ def test_a_drop_of_more_than_one_point_fails():
     assert "0.5000 to 0.4800" in outcome["message"]
 
 
-def test_the_threshold_does_not_move_with_rounding_error():
+def test_rounding_error_does_not_move_the_allowed_drop():
     # 0.07 - 0.06 is 0.010000000000000009 in floating point: one point exactly, so it passes.
     assert compare(record([1] * 7 + [None] * 93), record([1] * 6 + [None] * 94))["passed"]
     # With 120 queries one lost hit is 0.0083 and two are 0.0167.
@@ -65,6 +65,25 @@ def test_a_different_corpus_manifest_fails_with_its_own_message():
     assert not outcome["passed"]
     assert "cannot be compared" in outcome["message"]
     assert "corpus manifest" in outcome["message"]
+
+
+def test_different_golden_items_under_one_version_cannot_be_compared():
+    current = record([1, 1])
+    current["queries"][1]["id"] = "q-new"
+
+    outcome = compare(record([1, 1]), current)
+
+    assert not outcome["passed"]
+    assert "cannot be compared" in outcome["message"]
+
+
+def test_a_golden_set_of_mixed_versions_is_refused(tmp_path):
+    items = [json.loads(line) for line in (FIXTURES / "golden_set.jsonl").read_text().splitlines()]
+    golden_set = tmp_path / "golden_set.jsonl"
+    golden_set.write_text("".join(json.dumps({**item, "version": i % 2}) + "\n" for i, item in enumerate(items)))
+
+    with pytest.raises(ValueError, match="more than one version"):
+        evaluate_gate_config(ROOT / "golden" / "gate_config.json", golden_set, FIXTURES / "corpus", None)
 
 
 def test_flipped_queries_are_listed_with_category_and_old_and_new_rank():
