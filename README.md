@@ -137,6 +137,8 @@ EXHIBIT_CORPUS=DATA/opinions uv run pytest -m gate
 
 The recommended config (dense retrieval with the FLP model, the reranker, chunk size 1000; see [`docs/results/recommendation.md`](docs/results/recommendation.md)) is too slow for a hosted runner. Measured on one (run [50613736700](https://github.com/somen4898/exhibit/actions/runs/50613736700)): 141.7 s to embed 500 chunks and 76.5 s to score 100 reranker pairs on CPU, which projects to about 345 minutes on a full cache miss and 71 minutes whenever a change to retrieval means every pair is scored again. The limits set beforehand were 90 and 30 minutes. So the required check stays on keyword search, which catches regressions in chunking, the corpus, the golden set, scoring and keyword search, and does not exercise the embedding model or the reranker.
 
+What a failing gate looks like: [pull request #26](https://github.com/somen4898/exhibit/pull/26) is a deliberately bad change to keyword search, left open and unmerged. Its [failing run](https://github.com/somen4898/exhibit/actions/runs/50629963736/job/156226612502) prints "gate FAILED: recall@10 went from 0.4018 to 0.2589 over 112 queries" and the 26 flipped queries with their categories and old and new ranks.
+
 The recommended config (`recommended` in the gate config record) has its own baseline, `golden/baseline-recommended.json`, which records the device it was computed on. Run its gate before merging a change to retrieval; nothing enforces it:
 
 ```

@@ -186,3 +186,23 @@ seconds. On another device the cache keys differ, so the first run embeds the co
 and the hits may not match a baseline made on MPS (MPS against CPU was compared only for bge-small, in ticket 05).
 
 Nothing enforces that local run. A change that degrades only dense retrieval or the reranker passes CI.
+
+## The red pull request
+
+[Pull request #26](https://github.com/somen4898/exhibit/pull/26), "DO NOT MERGE: gate demonstration, a deliberately
+bad change to keyword search", is left open and unmerged to show the gate failing. Its one change makes keyword
+search index only the first 300 characters of each chunk. The unit tests pass and the `gate` check fails
+([the failing run](https://github.com/somen4898/exhibit/actions/runs/50629963736/job/156226612502)):
+
+```
+gate FAILED: recall@10 went from 0.4018 to 0.2589 over 112 queries; the gate allows a drop of 0.01.
+26 flipped queries (rank of the first relevant chunk in the top 10, baseline -> this run):
+  q-4340327  commercial  rank 6 -> none
+  q-4340450  criminal  rank 4 -> none
+  q-4340529  civil-procedure  rank none -> 3
+  ...
+```
+
+The run is the second attempt. The first attempt stopped before the gate on an unrelated unit test that asserts a
+latency of 0.0 ms and fails on a slow runner (`test_a_second_run_changes_nothing_above_the_timing_section`); it was
+re-run without any change to the branch.
