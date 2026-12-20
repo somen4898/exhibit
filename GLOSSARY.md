@@ -26,6 +26,21 @@ _Avoid_: index, knowledge base, dataset
 The page number in a citation that says where in the cited opinion the quoted text appears.
 _Avoid_: pinpoint, page cite
 
+### Mining
+
+**Candidate**:
+A quote of at least 80 characters in a citing opinion, followed by a citation with a pin cite. A candidate becomes a golden item only after review.
+_Avoid_: sample, hit, match
+
+**Located**:
+A candidate whose quote was found exactly once in the cited opinion's stored text.
+
+**Clean**:
+A located candidate that is on the pin-cited page, is not a quotation of a third opinion, and is quoted by only one citing opinion in the mined range.
+
+**Funnel**:
+The counts of citing opinions and of candidates at each mining stage: candidates, located, on page, clean.
+
 ### The golden set
 
 **Golden set**:
