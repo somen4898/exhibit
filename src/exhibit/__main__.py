@@ -1,6 +1,7 @@
 import argparse
 from pathlib import Path
 
+from exhibit import answers
 from exhibit.dense import MODELS, load_embedder
 from exhibit.evaluate import K, METRICS, RETRIEVAL_METHODS, Config, evaluate, load_corpus, load_golden_set
 from exhibit.fetch import run_fetch
@@ -164,8 +165,10 @@ def main(argv=None):
     spot_command.add_argument("--golden-set", default="golden/golden_set.jsonl")
     spot_command.set_defaults(run=run_spot_check)
 
+    answers.add_arguments(subcommands, MODELS, RERANKERS, RETRIEVAL_METHODS)
+
     args = parser.parse_args(argv)
-    if args.command == "evaluate" and (args.retrieval in ("dense", "hybrid")) != bool(args.embedding_model):
+    if "retrieval" in args and (args.retrieval in ("dense", "hybrid")) != bool(args.embedding_model):
         parser.error("--retrieval dense or hybrid and --embedding-model go together")
     args.run(args)
 
