@@ -27,3 +27,28 @@ It prints recall@10, MRR@10 and nDCG@10 for each query and over all queries. `--
 - **Keyword search**: BM25 (`bm25s`, Lucene variant, k1 = 1.5, b = 0.75) with English stopwords removed and Snowball stemming. Ties are broken by chunk id.
 - **Relevance**: a chunk is relevant if it contains at least half of the characters of any of the query's gold spans.
 - **Scoring**: a query's gold spans are alternatives, so one relevant chunk in the top 10 is enough. recall@10 is 1 or 0, MRR@10 is 1 / rank of the first relevant chunk, and nDCG@10 is 1 / log2(rank + 1) of that same chunk.
+
+## Golden set v1 and the corpus
+
+The golden set is model-reviewed: one model drafts a query for each mined candidate, and a different model, in a separate pass, accepts, rewords or rejects it. No person has checked the items. `docs/spot-check-20.md` is an optional check of 20 random items that has not been done.
+
+- `golden/review.jsonl`: the decision on every candidate, with the drafted query, the reason for a rejection, and the drafter and reviewer model ids.
+- `golden/categories.json`: the category definitions and each golden item's category.
+- `golden/golden_set.jsonl`: the golden items, each with `"version": 1` and its `split` (`tuning` or `held-out`).
+- `golden/corpus_manifest.json`: the 1,000 opinions of the corpus with a sha256 each. `exhibit.evaluate.manifest_hash` gives the hash that identifies the corpus.
+
+`DATA` is the data directory that `exhibit fetch` fills.
+
+```
+uv run exhibit review-sheet --corpus DATA/opinions --drafts DRAFTS.jsonl      # what the reviewer reads
+uv run exhibit record-review --drafts DRAFTS.jsonl --decisions DECISIONS.jsonl --drafter MODEL --reviewer MODEL
+uv run exhibit golden-set                                                     # review record + categories -> golden set, with the split
+uv run exhibit corpus-manifest --data-dir DATA                                # cited opinions + seeded distractors
+uv run exhibit fetch --data-dir DATA --manifest golden/corpus_manifest.json   # download and verify exactly the corpus
+uv run exhibit overlap --corpus DATA/opinions --manifest golden/corpus_manifest.json
+uv run exhibit evaluate --corpus DATA/opinions --manifest golden/corpus_manifest.json --golden-set golden/golden_set.jsonl
+```
+
+- **Split**: random within each category, 60% tuning and 40% held-out, seed 0. `golden-set` always gives the same file, and a test checks the committed one against it.
+- **Word overlap**: the share of a query's distinct terms (stopwords removed, the rest stemmed, as keyword search sees them) that also occur in its gold span. `overlap` prints it for each golden item, the median, and the low-overlap and high-overlap halves.
+- **Corpus**: the cited opinions of the golden items plus distractors drawn with seed 0 from the other cited opinions mining located. No citing opinion is in it.
