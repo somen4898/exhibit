@@ -53,7 +53,7 @@ The 76 items the second review rejected as a fragment, in a seeded random order,
 
 Every decoy was rejected as not answered in both reviews (10 of 10, then 8 of 8), so each ran once.
 
-Of the four items the first review's worker named as borderline, two are out (q-4340862, not answered in the second review; q-6055613, not answered in the third) and two were rejected as fragments and then kept on their sentence (q-4340924, q-4347345).
+Of the four items the first review's worker named as borderline, two are out (q-4340862, not answered in the second review; q-6055613, not answered in the third). The other two were rejected as fragments and then kept on their sentence: q-4347345 is in golden set v2, and q-4340924 was never used, so it is in neither version.
 
 ## Limits
 
