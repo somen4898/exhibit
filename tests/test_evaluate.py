@@ -43,6 +43,64 @@ def test_keyword_config_scores_each_query_and_the_aggregates():
     assert result["aggregates"]["ndcg@10"] == pytest.approx(0.6577, abs=1e-4)
 
 
+def test_aggregates_are_also_given_per_category():
+    categories = evaluate(KEYWORD, GOLDEN_SET, CORPUS)["categories"]
+
+    # "holding": balloon-warrant hits at rank 1 and late-delivery-damages at rank 2.
+    # "rule": deposit-deadline hits at rank 1 and tainted-evidence misses.
+    assert list(categories) == ["holding", "rule"]
+    assert (categories["holding"]["queries"], categories["holding"]["recall@10"], categories["holding"]["mrr@10"]) == (2, 1.0, 0.75)
+    assert (categories["rule"]["queries"], categories["rule"]["recall@10"], categories["rule"]["mrr@10"]) == (2, 0.5, 0.5)
+    assert categories["rule"]["ndcg@10"] == 0.5
+
+
+def test_characters_retrieved_are_the_lengths_of_the_top_10_chunks():
+    result = evaluate(KEYWORD, GOLDEN_SET, CORPUS)
+    queries = by_id(result)
+
+    assert queries["deposit-deadline"]["characters@10"] == 200  # one chunk, 0-200
+    assert queries["late-delivery-damages"]["characters@10"] == 400  # 0-200 and 170-370: the overlap counts twice
+    per_query = [query["characters@10"] for query in result["queries"]]
+    assert result["aggregates"]["characters@10"] == sum(per_query) / 4
+
+
+@pytest.mark.parametrize("size, hit_within_budget", [(5000, 1.0), (5001, 0.0)])
+def test_recall_within_the_budget_stops_before_the_chunk_that_would_pass_10000_characters(size, hit_within_budget):
+    # Each opinion is one chunk. "busy" is all "ferry", so it outranks "quiet", which has the word once
+    # and holds the gold span. Two chunks of 5,000 characters fit the budget exactly; two of 5,001 do not.
+    corpus = {"busy": ("ferry " * size)[:size], "quiet": ("ferry " + "calm " * size)[:size]}
+    golden_set = [item("ferry", "quiet", 0, 5)]
+    (query,) = evaluate(Config(chunk_size=size, retrieval="keyword"), golden_set, corpus)["queries"]
+
+    assert [r["opinion_id"] for r in query["results"]] == ["busy", "quiet"]
+    assert query["recall@10"] == 1.0
+    assert query["recall@budget"] == hit_within_budget
+
+
+def test_the_budget_reaches_past_the_top_10_when_chunks_are_small():
+    # Twelve identical one-chunk opinions tie and are ranked by id; the gold span is in the twelfth.
+    same = "The ferry owner owed its passengers a duty of care."
+    corpus = {f"opinion-{number:02}": same for number in range(1, 13)}
+    golden_set = [item("ferry duty of care", "opinion-12", 0, len(same))]
+    result = evaluate(Config(chunk_size=200, retrieval="keyword"), golden_set, corpus)
+    (query,) = result["queries"]
+
+    assert len(query["results"]) == 10
+    assert (query["recall@10"], query["mrr@10"]) == (0.0, 0.0)
+    assert query["characters@10"] == 10 * len(same)
+    assert query["recall@budget"] == 1.0
+
+
+def test_timing_is_reported_apart_from_the_scores():
+    first, second = (evaluate(KEYWORD, GOLDEN_SET, CORPUS) for _ in range(2))
+
+    assert first["timing"]["index_build_seconds"] > 0
+    assert first["timing"]["median_query_seconds"] > 0
+    # Everything except the timing is the same on every run.
+    del first["timing"], second["timing"]
+    assert second == first
+
+
 def test_every_returned_chunk_is_the_stored_text_at_its_offsets():
     result = evaluate(KEYWORD, GOLDEN_SET, CORPUS)
     returned = [chunk for query in result["queries"] for chunk in query["results"]]
@@ -83,7 +141,8 @@ def test_two_gold_spans_are_alternatives_and_one_is_enough():
 
 def test_oracle_run_scores_one():
     result = evaluate(Config(chunk_size=200, retrieval="oracle"), GOLDEN_SET, CORPUS)
-    assert result["aggregates"] == {"queries": 4, "recall@10": 1.0, "mrr@10": 1.0, "ndcg@10": 1.0}
+    assert {key: result["aggregates"][key] for key in ("queries", "recall@10", "mrr@10", "ndcg@10", "recall@budget")} == {
+        "queries": 4, "recall@10": 1.0, "mrr@10": 1.0, "ndcg@10": 1.0, "recall@budget": 1.0}
     # It is fed the gold spans themselves: both alternatives for this query.
     assert [r["chunk_id"] for r in by_id(result)["deposit-deadline"]["results"]] == [
         "harbor-v-finch:26-168",
@@ -93,7 +152,8 @@ def test_oracle_run_scores_one():
 
 def test_null_run_scores_zero():
     result = evaluate(Config(chunk_size=200, retrieval="null"), GOLDEN_SET, CORPUS)
-    assert result["aggregates"] == {"queries": 4, "recall@10": 0.0, "mrr@10": 0.0, "ndcg@10": 0.0}
+    assert result["aggregates"] == {
+        "queries": 4, "recall@10": 0.0, "mrr@10": 0.0, "ndcg@10": 0.0, "characters@10": 0, "recall@budget": 0.0}
 
 
 def test_gold_span_outside_its_opinion_is_rejected():

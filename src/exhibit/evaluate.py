@@ -1,9 +1,10 @@
 import hashlib
 import json
+import time
 from dataclasses import asdict, dataclass
 from math import log2
 from pathlib import Path
-from statistics import fmean
+from statistics import fmean, median
 from typing import NamedTuple
 
 from exhibit.dense import dense_search, load_embedder
@@ -11,6 +12,10 @@ from exhibit.keyword import keyword_search
 
 K = 10
 METRICS = ("recall@10", "mrr@10", "ndcg@10")
+BUDGET = 10_000  # characters of retrieved text that "recall@budget" allows a query
+# shortcut: the budget is filled from the top 100 results only, enough while chunks average over
+# 100 characters; fetch deeper if a chunk size under 100 is ever compared.
+DEPTH = 100
 RETRIEVAL_METHODS = ("keyword", "dense", "oracle", "null")
 
 
@@ -90,11 +95,33 @@ def score(relevant_flags):
     return {"recall@10": 1.0, "mrr@10": 1 / rank, "ndcg@10": 1 / log2(rank + 1)}
 
 
+def within_budget(chunks):
+    """How many of the ranked chunks are read before the next would pass BUDGET characters.
+
+    Each chunk counts its full length, so text that two overlapping chunks share counts twice.
+    """
+    total = 0
+    for count, chunk in enumerate(chunks):
+        total += len(chunk.text)
+        if total > BUDGET:
+            return count
+    return len(chunks)
+
+
+def aggregate(queries):
+    """The mean of each per-query figure over `queries`."""
+    return {
+        "queries": len(queries),
+        **{key: fmean(query[key] for query in queries) for key in (*METRICS, "characters@10", "recall@budget")},
+    }
+
+
 def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index"):
     """Score a config against a golden set; return per-query results and aggregates.
 
     A dense config keeps its chunk embeddings in `cache_dir` and loads its
-    model unless an `embedder` is passed.
+    model unless an `embedder` is passed. Everything in the result is the same
+    on every run except `timing`, which is measured.
     """
     if not golden_set:
         raise ValueError("the golden set is empty")
@@ -104,7 +131,7 @@ def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index"):
             if not 0 <= span["start"] < span["end"] <= len(text):
                 raise ValueError(f"golden item {item['id']}: gold span {span} is not in the corpus")
 
-    dense_report = None
+    dense_report = build_seconds = None
     # search(golden item) -> ranked chunks
     if config.retrieval == "oracle":  # fed the gold spans themselves; must score 1.0
         def search(item):
@@ -113,26 +140,35 @@ def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index"):
     else:
         chunks = chunk_corpus(corpus, config.chunk_size, config.chunk_overlap)
         if config.retrieval == "keyword":
+            started = time.perf_counter()
             bm25 = keyword_search([chunk.text for chunk in chunks])
-            search = lambda item: [chunks[i] for i in bm25(item["query"], K)]
+            build_seconds = time.perf_counter() - started
+            search = lambda item: [chunks[i] for i in bm25(item["query"], DEPTH)]
         elif config.retrieval == "dense":
             embedder = embedder or load_embedder(config.embedding_model)
             nearest, dense_report = dense_search(config, corpus, chunks, embedder, cache_dir)
-            search = lambda item: [chunks[i] for i in nearest(item["query"], K)]
+            build_seconds = dense_report.pop("build_seconds")
+            search = lambda item: [chunks[i] for i in nearest(item["query"], DEPTH)]
         elif config.retrieval == "null":  # returns nothing; must score 0.0
             search = lambda item: []
         else:
             raise ValueError(f"unknown retrieval method: {config.retrieval!r}")
 
-    queries = []
+    queries, seconds = [], []
     for item in golden_set:
+        started = time.perf_counter()
         ranked = search(item)
+        seconds.append(time.perf_counter() - started)
         flags = [is_relevant(chunk, item["gold_spans"]) for chunk in ranked]
+        budget_flags = flags[: within_budget(ranked)]
+        ranked, flags = ranked[:K], flags[:K]
         queries.append(
             {
                 "id": item["id"],
                 "category": item["category"],
                 **score(flags),
+                "characters@10": sum(len(chunk.text) for chunk in ranked),
+                "recall@budget": float(True in budget_flags),
                 "results": [
                     {
                         "chunk_id": f"{chunk.opinion_id}:{chunk.start}-{chunk.end}",
@@ -143,15 +179,19 @@ def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index"):
                 ],
             }
         )
-    aggregates = {"queries": len(queries)}
-    for metric in METRICS:
-        aggregates[metric] = fmean(query[metric] for query in queries)
     # A field that does not apply to the config (None) is left out.
     result = {
         "config": {key: value for key, value in asdict(config).items() if value is not None},
-        "aggregates": aggregates,
+        "aggregates": aggregate(queries),
+        "categories": {
+            category: aggregate([query for query in queries if query["category"] == category])
+            for category in sorted({query["category"] for query in queries})
+        },
         "queries": queries,
     }
     if dense_report:
         result["dense"] = dense_report
+    # The build time of the index (None when there is none, or when the embeddings were cached before
+    # build times were stored) and the median time of one search.
+    result["timing"] = {"index_build_seconds": build_seconds, "median_query_seconds": median(seconds)}
     return result
