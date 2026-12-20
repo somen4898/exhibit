@@ -57,6 +57,18 @@ Tuning split of golden set v2 (66 queries), chunk size 1000 (56,603 chunks), on 
 | dense, `BAAI/bge-small-en-v1.5` | 0.4545 | 0.1812 | 0.2461 | 297 s on MPS, 1,055 s on CPU | 4 s | 87 MB | 4 of 56,603, truncated |
 | dense, `freelawproject/modernbert-embed-base_finetune_512` | 0.5303 | 0.2103 | 0.2863 | 1,418 s on MPS | 4 s | 174 MB | 0 of 56,603 |
 
+## The comparison report
+
+[`docs/results/tuning-ladder.md`](docs/results/tuning-ladder.md) compares the ladder of configs on the tuning split, one change at a time from keyword search. One command writes the whole file from the cached embeddings (`uv sync --extra dense` first):
+
+```
+uv run exhibit report --corpus DATA/opinions --cache-dir DATA/index
+```
+
+- For every config: recall@10, MRR@10 and nDCG@10 overall and per category, the characters retrieved in the top 10, recall within a fixed budget of 10,000 retrieved characters, median query latency and index build time.
+- For every step: the queries gained and lost against the config it is compared with, and a paired bootstrap 95% interval of the difference (10,000 resamples of the queries, seed 0). A step whose interval includes zero reads "within noise: the interval includes zero".
+- A second run changes only the rows of the report's last table, Timing. The ladder is the `LADDER` list in `src/exhibit/report.py`; the hybrid and reranker steps are not in it yet.
+
 ## The baseline and the gate
 
 The baseline (`golden/baseline.json`) is the committed scores of the gate config (`golden/gate_config.json`, keyword search at chunk size 1000 for now) over the whole golden set: the golden set version, the corpus manifest hash, the config, the aggregates, and each query's metrics and the rank of its first relevant chunk. Only this command writes it, and its output is committed in the same pull request as the change that moved the numbers:
