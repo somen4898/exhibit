@@ -1,5 +1,5 @@
 {
- "golden_set_version": 1,
+ "golden_set_version": 2,
  "corpus_manifest_hash": "2ca28a8dc3f194a9aca17d309edd8317f671a85758d2664261a63c17bfecbd90",
  "config": {
   "chunk_size": 1000,
@@ -7,20 +7,12 @@
   "chunk_overlap": 0.15
  },
  "aggregates": {
-  "queries": 120,
-  "recall@10": 0.26666666666666666,
-  "mrr@10": 0.12039351851851852,
-  "ndcg@10": 0.15448405866462403
+  "queries": 112,
+  "recall@10": 0.26785714285714285,
+  "mrr@10": 0.11783234126984128,
+  "ndcg@10": 0.15274473644358474
  },
  "queries": [
-  {
-   "id": "q-4340165",
-   "category": "sentencing-postconviction",
-   "recall@10": 0.0,
-   "mrr@10": 0.0,
-   "ndcg@10": 0.0,
-   "rank": null
-  },
   {
    "id": "q-4340230",
    "category": "criminal",
@@ -120,14 +112,6 @@
   {
    "id": "q-4340844",
    "category": "sentencing-postconviction",
-   "recall@10": 0.0,
-   "mrr@10": 0.0,
-   "ndcg@10": 0.0,
-   "rank": null
-  },
-  {
-   "id": "q-4340862",
-   "category": "regulatory",
    "recall@10": 0.0,
    "mrr@10": 0.0,
    "ndcg@10": 0.0,
@@ -310,24 +294,8 @@
    "rank": 5
   },
   {
-   "id": "q-4341952",
-   "category": "regulatory",
-   "recall@10": 0.0,
-   "mrr@10": 0.0,
-   "ndcg@10": 0.0,
-   "rank": null
-  },
-  {
    "id": "q-4341968",
    "category": "constitutional",
-   "recall@10": 0.0,
-   "mrr@10": 0.0,
-   "ndcg@10": 0.0,
-   "rank": null
-  },
-  {
-   "id": "q-4342018",
-   "category": "civil-procedure",
    "recall@10": 0.0,
    "mrr@10": 0.0,
    "ndcg@10": 0.0,
@@ -526,14 +494,6 @@
    "rank": 1
   },
   {
-   "id": "q-4346328",
-   "category": "criminal",
-   "recall@10": 0.0,
-   "mrr@10": 0.0,
-   "ndcg@10": 0.0,
-   "rank": null
-  },
-  {
    "id": "q-4346372",
    "category": "civil-procedure",
    "recall@10": 0.0,
@@ -614,14 +574,6 @@
    "rank": null
   },
   {
-   "id": "q-4346837",
-   "category": "criminal",
-   "recall@10": 0.0,
-   "mrr@10": 0.0,
-   "ndcg@10": 0.0,
-   "rank": null
-  },
-  {
    "id": "q-4346915",
    "category": "regulatory",
    "recall@10": 0.0,
@@ -644,14 +596,6 @@
    "mrr@10": 0.0,
    "ndcg@10": 0.0,
    "rank": null
-  },
-  {
-   "id": "q-4347070",
-   "category": "labor-employment",
-   "recall@10": 1.0,
-   "mrr@10": 0.25,
-   "ndcg@10": 0.43067655807339306,
-   "rank": 4
   },
   {
    "id": "q-4347153",
@@ -916,14 +860,6 @@
    "mrr@10": 0.0,
    "ndcg@10": 0.0,
    "rank": null
-  },
-  {
-   "id": "q-6055613",
-   "category": "labor-employment",
-   "recall@10": 1.0,
-   "mrr@10": 1.0,
-   "ndcg@10": 1.0,
-   "rank": 1
   },
   {
    "id": "q-6055627",
