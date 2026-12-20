@@ -282,7 +282,7 @@ def record_second_review(items, answers, reviewer, questions=SECOND_ANSWERS):
 
 
 def build_golden_set(candidates, review, categories, second_review=None, manifest=None, third_review=None,
-                     hole_review=None):
+                     hole_review=None, hole_confirmation=None):
     """The golden items: every used, accepted row of the review record, with its category and split.
 
     The split is random within each category, TUNING_SHARE to the tuning
@@ -303,7 +303,8 @@ def build_golden_set(candidates, review, categories, second_review=None, manifes
     gold span to its item, after the mined one, with its `source`
     (`hole-filling`), reviewer and justification; the mined span of such an
     item is marked `mined`. Holes go on tuning items only. Every item is
-    then version 3.
+    then version 3. With a confirmation record as well, only the holes it
+    answered yes are added, and each says who confirmed it and why.
     """
     candidates = {item_id(candidate): candidate for candidate in candidates}
 
@@ -377,15 +378,24 @@ def build_golden_set(candidates, review, categories, second_review=None, manifes
     if hole_review is None:
         return kept
     by_id = {item["id"]: item for item in kept}
+    confirmations = {row["first_n"]: row for row in hole_confirmation or [] if not row["control"]}
     for row in hole_review:
         if "span" not in row:
             continue
+        confirmed = {}
+        if hole_confirmation is not None:
+            if row["n"] not in confirmations:
+                raise ValueError(f"hole review row {row['n']}: a yes with no confirmation")
+            second = confirmations[row["n"]]
+            if second["answers"] != "yes":
+                continue
+            confirmed = {"confirmed_by": second["reviewer"], "confirmation": second["justification"]}
         item = by_id[row["id"]]
         if item["split"] != "tuning":
             raise ValueError(f"{row['id']}: a hole can only be filled on a tuning item")
         item["gold_spans"][0]["source"] = "mined"
         item["gold_spans"].append({"opinion_id": row["opinion_id"], **row["span"], "source": "hole-filling",
-                                   "reviewer": row["reviewer"], "justification": row["justification"]})
+                                   "reviewer": row["reviewer"], "justification": row["justification"], **confirmed})
     return [item | {"version": 3} for item in kept]
 
 
@@ -483,7 +493,7 @@ def run_golden_set(args):
     items = build_golden_set(
         read_jsonl(args.candidates), read_jsonl(args.review), categories, read_jsonl(args.second_review),
         json.loads(Path(args.manifest).read_text(encoding="utf-8")), read_jsonl(args.third_review),
-        read_jsonl(args.hole_review),
+        read_jsonl(args.hole_review), read_jsonl(args.hole_confirmation),
     )
     write_jsonl(args.out, items)
     print(f"{'category':<24}{'tuning':>8}{'held-out':>10}")

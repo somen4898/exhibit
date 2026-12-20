@@ -145,6 +145,7 @@ def main(argv=None):
     golden_command.add_argument("--manifest", default="golden/corpus_manifest.json",
                                 help="corpus manifest: top up only with items whose cited opinion it lists")
     golden_command.add_argument("--hole-review", default="golden/hole_review.jsonl")
+    golden_command.add_argument("--hole-confirmation", default="golden/hole_confirmation.jsonl")
     golden_command.add_argument("--out", default="golden/golden_set.jsonl")
     golden_command.set_defaults(run=run_golden_set)
 

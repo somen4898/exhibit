@@ -16,14 +16,14 @@ Written by `exhibit report`. Do not edit it by hand: run the command again.
 
 | Config | Chunk size | recall@10 | MRR@10 | nDCG@10 | Characters retrieved | Recall within 10,000 characters |
 | --- | --- | --- | --- | --- | --- | --- |
-| keyword | 1000 | 0.5606 | 0.2548 | 0.3261 | 9,978 | 0.5606 |
-| dense, bge-small | 1000 | 0.6818 | 0.3041 | 0.3942 | 9,972 | 0.6818 |
-| dense, FLP modernbert | 1000 | 0.7273 | 0.3669 | 0.4526 | 9,976 | 0.7273 |
-| hybrid, FLP | 1000 | 0.5909 | 0.3415 | 0.4021 | 9,985 | 0.5909 |
-| hybrid, FLP + reranker | 1000 | 0.8333 | 0.5460 | 0.6152 | 9,992 | 0.8333 |
-| dense, FLP + reranker | 1000 | 0.8485 | 0.5427 | 0.6169 | 9,989 | 0.8485 |
-| dense, FLP + reranker, 500 | 500 | 0.6818 | 0.4109 | 0.4754 | 4,998 | 0.7424 |
-| dense, FLP + reranker, 2000 | 2000 | 0.8788 | 0.6216 | 0.6844 | 19,914 | 0.8333 |
+| keyword | 1000 | 0.5455 | 0.2396 | 0.3109 | 9,978 | 0.5455 |
+| dense, bge-small | 1000 | 0.6667 | 0.2888 | 0.3788 | 9,972 | 0.6667 |
+| dense, FLP modernbert | 1000 | 0.7121 | 0.3517 | 0.4374 | 9,976 | 0.7121 |
+| hybrid, FLP | 1000 | 0.5758 | 0.3263 | 0.3869 | 9,985 | 0.5758 |
+| hybrid, FLP + reranker | 1000 | 0.8182 | 0.5315 | 0.6007 | 9,992 | 0.8182 |
+| dense, FLP + reranker | 1000 | 0.8333 | 0.5282 | 0.6024 | 9,989 | 0.8333 |
+| dense, FLP + reranker, 500 | 500 | 0.6818 | 0.4033 | 0.4698 | 4,998 | 0.7424 |
+| dense, FLP + reranker, 2000 | 2000 | 0.8636 | 0.6019 | 0.6656 | 19,914 | 0.8182 |
 
 ## Per category
 
@@ -33,55 +33,55 @@ The number after each category is its tuning queries.
 
 | Config | civil-procedure (10) | commercial (14) | constitutional (7) | criminal (13) | labor-employment (6) | regulatory (8) | sentencing-postconviction (8) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| keyword | 0.7000 | 0.5000 | 0.4286 | 0.6923 | 0.5000 | 0.2500 | 0.7500 |
-| dense, bge-small | 0.6000 | 0.5000 | 1.0000 | 0.6923 | 0.6667 | 0.7500 | 0.7500 |
-| dense, FLP modernbert | 0.7000 | 0.7143 | 0.7143 | 0.7692 | 0.6667 | 0.7500 | 0.7500 |
-| hybrid, FLP | 0.5000 | 0.5714 | 0.7143 | 0.7692 | 0.5000 | 0.2500 | 0.7500 |
-| hybrid, FLP + reranker | 0.9000 | 0.6429 | 0.8571 | 0.9231 | 0.8333 | 0.7500 | 1.0000 |
-| dense, FLP + reranker | 0.9000 | 0.5714 | 1.0000 | 1.0000 | 0.8333 | 0.7500 | 1.0000 |
+| keyword | 0.7000 | 0.5000 | 0.4286 | 0.6923 | 0.5000 | 0.1250 | 0.7500 |
+| dense, bge-small | 0.6000 | 0.5000 | 1.0000 | 0.6923 | 0.6667 | 0.6250 | 0.7500 |
+| dense, FLP modernbert | 0.7000 | 0.7143 | 0.7143 | 0.7692 | 0.6667 | 0.6250 | 0.7500 |
+| hybrid, FLP | 0.5000 | 0.5714 | 0.7143 | 0.7692 | 0.5000 | 0.1250 | 0.7500 |
+| hybrid, FLP + reranker | 0.8000 | 0.6429 | 0.8571 | 0.9231 | 0.8333 | 0.7500 | 1.0000 |
+| dense, FLP + reranker | 0.8000 | 0.5714 | 1.0000 | 1.0000 | 0.8333 | 0.7500 | 1.0000 |
 | dense, FLP + reranker, 500 | 0.5000 | 0.6429 | 0.8571 | 0.9231 | 0.1667 | 0.6250 | 0.8750 |
-| dense, FLP + reranker, 2000 | 0.7000 | 0.7143 | 1.0000 | 1.0000 | 1.0000 | 0.8750 | 1.0000 |
+| dense, FLP + reranker, 2000 | 0.7000 | 0.7143 | 1.0000 | 1.0000 | 0.8333 | 0.8750 | 1.0000 |
 
 ### MRR@10
 
 | Config | civil-procedure (10) | commercial (14) | constitutional (7) | criminal (13) | labor-employment (6) | regulatory (8) | sentencing-postconviction (8) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| keyword | 0.3717 | 0.3065 | 0.1159 | 0.1816 | 0.2278 | 0.2500 | 0.2835 |
-| dense, bge-small | 0.2644 | 0.2864 | 0.3302 | 0.1734 | 0.3102 | 0.4115 | 0.4625 |
-| dense, FLP modernbert | 0.3917 | 0.3827 | 0.1694 | 0.4821 | 0.2917 | 0.4222 | 0.2948 |
-| hybrid, FLP | 0.3333 | 0.3423 | 0.2444 | 0.4551 | 0.3750 | 0.2500 | 0.3167 |
-| hybrid, FLP + reranker | 0.4419 | 0.4881 | 0.7347 | 0.5000 | 0.5278 | 0.5521 | 0.6949 |
-| dense, FLP + reranker | 0.4743 | 0.4524 | 0.7786 | 0.5218 | 0.5278 | 0.4556 | 0.7125 |
-| dense, FLP + reranker, 500 | 0.2810 | 0.5595 | 0.3109 | 0.5342 | 0.0833 | 0.3045 | 0.5521 |
-| dense, FLP + reranker, 2000 | 0.5033 | 0.5060 | 0.7905 | 0.7205 | 0.6833 | 0.5283 | 0.7104 |
+| keyword | 0.3717 | 0.3065 | 0.1159 | 0.1816 | 0.2278 | 0.1250 | 0.2835 |
+| dense, bge-small | 0.2644 | 0.2864 | 0.3302 | 0.1734 | 0.3102 | 0.2847 | 0.4625 |
+| dense, FLP modernbert | 0.3917 | 0.3827 | 0.1694 | 0.4821 | 0.2917 | 0.2972 | 0.2948 |
+| hybrid, FLP | 0.3333 | 0.3423 | 0.2444 | 0.4551 | 0.3750 | 0.1250 | 0.3167 |
+| hybrid, FLP + reranker | 0.4319 | 0.4881 | 0.7347 | 0.5000 | 0.5278 | 0.4449 | 0.6949 |
+| dense, FLP + reranker | 0.4643 | 0.4524 | 0.7786 | 0.5218 | 0.5278 | 0.3484 | 0.7125 |
+| dense, FLP + reranker, 500 | 0.2810 | 0.5595 | 0.3109 | 0.5342 | 0.0833 | 0.2420 | 0.5521 |
+| dense, FLP + reranker, 2000 | 0.5033 | 0.5060 | 0.7905 | 0.7205 | 0.6000 | 0.4283 | 0.7104 |
 
 ### nDCG@10
 
 | Config | civil-procedure (10) | commercial (14) | constitutional (7) | criminal (13) | labor-employment (6) | regulatory (8) | sentencing-postconviction (8) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| keyword | 0.4463 | 0.3524 | 0.1884 | 0.3010 | 0.2905 | 0.2500 | 0.3936 |
-| dense, bge-small | 0.3450 | 0.3362 | 0.4928 | 0.2963 | 0.3938 | 0.4933 | 0.5310 |
-| dense, FLP modernbert | 0.4693 | 0.4630 | 0.2959 | 0.5489 | 0.3872 | 0.4933 | 0.4025 |
-| hybrid, FLP | 0.3762 | 0.3984 | 0.3495 | 0.5315 | 0.4051 | 0.2500 | 0.4263 |
-| hybrid, FLP + reranker | 0.5474 | 0.5281 | 0.7619 | 0.6061 | 0.6030 | 0.5984 | 0.7650 |
-| dense, FLP + reranker | 0.5746 | 0.4830 | 0.8311 | 0.6416 | 0.6030 | 0.5235 | 0.7804 |
-| dense, FLP + reranker, 500 | 0.3320 | 0.5808 | 0.4395 | 0.6283 | 0.1052 | 0.3754 | 0.6311 |
-| dense, FLP + reranker, 2000 | 0.5518 | 0.5588 | 0.8410 | 0.7907 | 0.7585 | 0.6119 | 0.7775 |
+| keyword | 0.4463 | 0.3524 | 0.1884 | 0.3010 | 0.2905 | 0.1250 | 0.3936 |
+| dense, bge-small | 0.3450 | 0.3362 | 0.4928 | 0.2963 | 0.3938 | 0.3665 | 0.5310 |
+| dense, FLP modernbert | 0.4693 | 0.4630 | 0.2959 | 0.5489 | 0.3872 | 0.3683 | 0.4025 |
+| hybrid, FLP | 0.3762 | 0.3984 | 0.3495 | 0.5315 | 0.4051 | 0.1250 | 0.4263 |
+| hybrid, FLP + reranker | 0.5184 | 0.5281 | 0.7619 | 0.6061 | 0.6030 | 0.5150 | 0.7650 |
+| dense, FLP + reranker | 0.5457 | 0.4830 | 0.8311 | 0.6416 | 0.6030 | 0.4402 | 0.7804 |
+| dense, FLP + reranker, 500 | 0.3320 | 0.5808 | 0.4395 | 0.6283 | 0.1052 | 0.3293 | 0.6311 |
+| dense, FLP + reranker, 2000 | 0.5518 | 0.5588 | 0.8410 | 0.7907 | 0.6533 | 0.5352 | 0.7775 |
 
 ## Hole filling
 
-88 gold spans on 33 tuning queries were added by hole filling. The first column of numbers scores each config on the mined gold spans alone, which is how the held-out split is scored; the last counts the queries that are a hit only through an added gold span.
+78 gold spans on 32 tuning queries were added by hole filling. The first column of numbers scores each config on the mined gold spans alone, which is how the held-out split is scored; the last counts the queries that are a hit only through an added gold span. 5 tuning queries have 5 or more gold spans: a query with that many answers in the corpus is a generic question.
 
 | Config | recall@10, mined gold spans only | recall@10 | Queries gained from hole filling |
 | --- | --- | --- | --- |
-| keyword | 0.3182 | 0.5606 | 16 |
-| dense, bge-small | 0.4545 | 0.6818 | 15 |
-| dense, FLP modernbert | 0.5303 | 0.7273 | 13 |
-| hybrid, FLP | 0.3939 | 0.5909 | 13 |
-| hybrid, FLP + reranker | 0.6212 | 0.8333 | 14 |
-| dense, FLP + reranker | 0.6364 | 0.8485 | 14 |
+| keyword | 0.3182 | 0.5455 | 15 |
+| dense, bge-small | 0.4545 | 0.6667 | 14 |
+| dense, FLP modernbert | 0.5303 | 0.7121 | 12 |
+| hybrid, FLP | 0.3939 | 0.5758 | 12 |
+| hybrid, FLP + reranker | 0.6212 | 0.8182 | 13 |
+| dense, FLP + reranker | 0.6364 | 0.8333 | 13 |
 | dense, FLP + reranker, 500 | 0.4848 | 0.6818 | 13 |
-| dense, FLP + reranker, 2000 | 0.7273 | 0.8788 | 10 |
+| dense, FLP + reranker, 2000 | 0.7273 | 0.8636 | 9 |
 
 ## Steps
 
@@ -97,7 +97,7 @@ Each step is compared with an earlier one on the same queries. Gained are the qu
 | hybrid, FLP + reranker | hybrid, FLP | 17 | 1 | +0.2424 | [+0.1364, +0.3636] | the interval excludes zero |
 | dense, FLP + reranker | dense, FLP modernbert | 10 | 2 | +0.1212 | [+0.0303, +0.2273] | the interval excludes zero |
 | dense, FLP + reranker | hybrid, FLP + reranker | 2 | 1 | +0.0152 | [-0.0303, +0.0606] | within noise: the interval includes zero |
-| dense, FLP + reranker, 500 | dense, FLP + reranker | 1 | 12 | -0.1667 | [-0.2727, -0.0758] | the interval excludes zero |
+| dense, FLP + reranker, 500 | dense, FLP + reranker | 1 | 11 | -0.1515 | [-0.2576, -0.0606] | the interval excludes zero |
 | dense, FLP + reranker, 2000 | dense, FLP + reranker | 5 | 3 | +0.0303 | [-0.0455, +0.1212] | within noise: the interval includes zero |
 
 ### Within 10,000 characters
@@ -110,7 +110,7 @@ Each step is compared with an earlier one on the same queries. Gained are the qu
 | hybrid, FLP + reranker | hybrid, FLP | 17 | 1 | +0.2424 | [+0.1364, +0.3636] | the interval excludes zero |
 | dense, FLP + reranker | dense, FLP modernbert | 10 | 2 | +0.1212 | [+0.0303, +0.2273] | the interval excludes zero |
 | dense, FLP + reranker | hybrid, FLP + reranker | 2 | 1 | +0.0152 | [-0.0303, +0.0606] | within noise: the interval includes zero |
-| dense, FLP + reranker, 500 | dense, FLP + reranker | 3 | 10 | -0.1061 | [-0.2121, +0.0000] | within noise: the interval includes zero |
+| dense, FLP + reranker, 500 | dense, FLP + reranker | 3 | 9 | -0.0909 | [-0.1970, +0.0000] | within noise: the interval includes zero |
 | dense, FLP + reranker, 2000 | dense, FLP + reranker | 3 | 4 | -0.0152 | [-0.0909, +0.0606] | within noise: the interval includes zero |
 
 ## Embeddings
@@ -136,7 +136,7 @@ The reranker scores each query with each of the top 50 chunks of the retrieval m
 | hybrid, FLP + reranker | `BAAI/bge-reranker-v2-m3` | 3,300 | 0 | 0.0% | 512 | 66 | 17 | 1 |
 | dense, FLP + reranker | `BAAI/bge-reranker-v2-m3` | 3,300 | 0 | 0.0% | 512 | 66 | 10 | 2 |
 | dense, FLP + reranker, 500 | `BAAI/bge-reranker-v2-m3` | 3,300 | 0 | 0.0% | 512 | 66 | 13 | 3 |
-| dense, FLP + reranker, 2000 | `BAAI/bge-reranker-v2-m3` | 3,300 | 2,595 | 78.6% | 512 | 66 | 10 | 2 |
+| dense, FLP + reranker, 2000 | `BAAI/bge-reranker-v2-m3` | 3,300 | 2,595 | 78.6% | 512 | 66 | 11 | 3 |
 
 ## Timing
 
@@ -144,11 +144,11 @@ Measured on the machine that wrote this file. On the same machine, the rows of t
 
 | Config | Median query latency | Reranker scoring | Index build time |
 | --- | --- | --- | --- |
-| keyword | 18.2 ms |  | keyword index 3.5 s (built in this run) |
-| dense, bge-small | 10.8 ms |  | embeddings 297 s (recorded when they were built and cached) |
-| dense, FLP modernbert | 14.5 ms |  | embeddings 1,418 s (recorded when they were built and cached) |
-| hybrid, FLP | 35.4 ms |  | keyword index 3.5 s (built in this run); embeddings 1,418 s (recorded when they were built and cached) |
-| hybrid, FLP + reranker | 35.9 ms | 328 s for 66 queries, 5.0 s per query (recorded when they were scored) | keyword index 3.7 s (built in this run); embeddings 1,418 s (recorded when they were built and cached) |
-| dense, FLP + reranker | 15.0 ms | 333 s for 66 queries, 5.0 s per query (recorded when they were scored) | embeddings 1,418 s (recorded when they were built and cached) |
-| dense, FLP + reranker, 500 | 21.6 ms | 118 s for 66 queries, 1.8 s per query (recorded when they were scored) | embeddings 2,177 s (recorded when they were built and cached) |
-| dense, FLP + reranker, 2000 | 11.6 ms | 321 s for 66 queries, 4.9 s per query (recorded when they were scored) | embeddings 1,436 s (recorded when they were built and cached) |
+| keyword | 18.0 ms |  | keyword index 3.4 s (built in this run) |
+| dense, bge-small | 11.0 ms |  | embeddings 297 s (recorded when they were built and cached) |
+| dense, FLP modernbert | 14.4 ms |  | embeddings 1,418 s (recorded when they were built and cached) |
+| hybrid, FLP | 34.7 ms |  | keyword index 3.4 s (built in this run); embeddings 1,418 s (recorded when they were built and cached) |
+| hybrid, FLP + reranker | 34.7 ms | 328 s for 66 queries, 5.0 s per query (recorded when they were scored) | keyword index 3.6 s (built in this run); embeddings 1,418 s (recorded when they were built and cached) |
+| dense, FLP + reranker | 14.3 ms | 333 s for 66 queries, 5.0 s per query (recorded when they were scored) | embeddings 1,418 s (recorded when they were built and cached) |
+| dense, FLP + reranker, 500 | 21.1 ms | 118 s for 66 queries, 1.8 s per query (recorded when they were scored) | embeddings 2,177 s (recorded when they were built and cached) |
+| dense, FLP + reranker, 2000 | 11.5 ms | 321 s for 66 queries, 4.9 s per query (recorded when they were scored) | embeddings 1,436 s (recorded when they were built and cached) |

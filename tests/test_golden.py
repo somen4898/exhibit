@@ -461,7 +461,8 @@ def test_committed_golden_set_is_what_both_review_records_and_the_seed_give():
     manifest = json.loads((ROOT / "golden/corpus_manifest.json").read_text())
     third = read_jsonl(ROOT / "golden/review3.jsonl")
     holes = read_jsonl(ROOT / "golden/hole_review.jsonl")
-    assert build_golden_set(candidates, review, categories, second, manifest, third, holes) == GOLDEN_SET
+    confirmation = read_jsonl(ROOT / "golden/hole_confirmation.jsonl")
+    assert build_golden_set(candidates, review, categories, second, manifest, third, holes, confirmation) == GOLDEN_SET
     assert {item["split"] for item in GOLDEN_SET} == {"tuning", "held-out"}
 
     # Against v1: nothing the second review rejected is in, and what stayed kept its query, category and split.

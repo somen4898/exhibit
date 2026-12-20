@@ -9,6 +9,8 @@ from exhibit.evaluate import Config, load_corpus, load_golden_set
 from exhibit.golden import build_golden_set, read_jsonl, word_overlap, write_jsonl
 from exhibit.report import HOLE_NOTE, ladder_report
 from exhibit.holes import (
+    CONFIRM_INSTRUCTIONS, CONFIRM_POSITIVES, HARD_NEGATIVES, confirmation_items, confirmation_tally, record_confirmation,
+    render_confirmation_sheet, sentences,
     CONTROLS, HOLE_INSTRUCTIONS, MAX_SPAN, RELABEL, hole_items, hole_listing, record_holes, record_relabel,
     relabel_items, relabel_results, render_hole_sheet, tally,
 )
@@ -207,8 +209,94 @@ def test_the_report_scores_each_config_with_and_without_the_added_spans_and_says
 
     assert HOLE_NOTE in report
     assert "1 gold spans on 1 tuning queries were added by hole filling." in report
+    assert "0 tuning queries have 5 or more gold spans" in report
     assert "| keyword | 0.7500 | 1.0000 | 1 |" in report
     assert "| null run | 0.0000 | 0.0000 | 0 |" in report
+
+
+TUNING = [item | {"split": "tuning"} for item in GOLDEN_SET]
+LAMPS = "late-delivery-damages"
+FIRST_PASS = [
+    {"n": 1, **passage(LAMPS, "in-re-tidewater-lofts", 0, 314), "control": None, "answers": "yes", "quote": QUOTE,
+     "span": {"start": 140, "end": 230}},
+    {"n": 2, **passage(LAMPS, "harbor-v-finch", 0, 357), "control": None, "answers": "yes",
+     "quote": CORPUS["harbor-v-finch"][30:160], "not_added": "too long"},
+    {"n": 3, **passage(LAMPS, "state-v-pemberton", 0, 363), "control": None, "answers": "no"},
+    {"n": 4, **passage(LAMPS, MARLOW, 0, 160), "control": None, "answers": "no"},
+    {"n": 5, **passage(LAMPS, MARLOW, 100, 455), "control": "positive", "answers": "yes", "quote": "Any."},
+]
+
+
+def test_sentences_end_at_a_period_but_not_after_an_abbreviation():
+    text = CORPUS[MARLOW][:160]
+
+    assert [text[start:end] for start, end in sentences(text)] == [
+        "Marlow v. Quill Lampworks.",
+        "Marlow ordered forty lighthouse lamps from Quill for the Saltmarsh beacon, and Quill brought them eleven weeks "
+        "after the agreed date.",
+    ]
+
+
+def test_confirmation_asks_about_every_yes_and_about_hard_negative_and_positive_controls():
+    items = confirmation_items(FIRST_PASS, TUNING, CORPUS, per_sheet=3, positives=2)
+
+    assert [(item["n"], item["sheet"]) for item in items] == [(1, 1), (2, 1), (3, 1), (4, 2), (5, 2)]
+    by_kind = {kind: [item for item in items if item["control"] == kind] for kind in (None, "hard-negative", "positive")}
+    # Both yes verdicts, the one whose quote was too long to add as well, each with the quote marked.
+    assert sorted((item["first_n"], item["opinion_id"], item["start"], item["end"]) for item in by_kind[None]) == [
+        (1, "in-re-tidewater-lofts", 140, 230), (2, "harbor-v-finch", 30, 160)]
+    # Of the query's two rejected passages, the sentence that shares the most terms with the query: lighthouse, lamps, Quill.
+    start = CORPUS[MARLOW].index("Marlow ordered")
+    assert [(item["id"], item["first_n"], item["opinion_id"], item["start"], item["end"]) for item in by_kind["hard-negative"]] == [
+        (LAMPS, 4, MARLOW, start, 160)]
+    assert all({key: item[key] for key in ("opinion_id", "start", "end")} == GOLDEN_SET[[g["id"] for g in GOLDEN_SET].index(item["id"])]["gold_spans"][0]
+               for item in by_kind["positive"]) and len(by_kind["positive"]) == 2
+    assert confirmation_items(FIRST_PASS, TUNING, CORPUS, per_sheet=3, positives=2) == items
+
+    sheet = render_confirmation_sheet(items, TUNING, CORPUS)
+    assert sheet.startswith(CONFIRM_INSTRUCTIONS) and sheet.count("## Item ") == 5
+    body = sheet[len(CONFIRM_INSTRUCTIONS):]
+    assert f"{CORPUS['in-re-tidewater-lofts'][:140]}[[{QUOTE}]]{CORPUS['in-re-tidewater-lofts'][230:]}" in body
+    for hidden in (LAMPS, "control", "positive", "negative", "holding", MARLOW, "first"):
+        assert hidden not in body
+
+
+def test_the_confirmation_record_keeps_every_answer_and_counts_the_controls():
+    items = confirmation_items(FIRST_PASS, TUNING, CORPUS, positives=2)
+    said = [{"n": item["n"], "justification": "J.", "answers": "no" if item["control"] == "hard-negative" else "yes"} for item in items]
+
+    rows = record_confirmation(items, said, "m")
+
+    assert rows[0] == items[0] | {"justification": "J.", "answers": said[0]["answers"], "reviewer": "m"}
+    assert confirmation_tally(rows) == [
+        "yes verdicts of the hole review answered yes: 2 of 2",
+        "hard negative controls answered no: 1 of 1",
+        "positive controls answered yes: 2 of 2",
+    ]
+    for bad in (said[1:], said + said[:1], [said[0] | {"answers": "maybe"}, *said[1:]], [said[0] | {"justification": ""}, *said[1:]]):
+        with pytest.raises(ValueError):
+            record_confirmation(items, bad, "m")
+
+
+def test_only_a_confirmed_hole_is_added_and_it_names_both_reviews():
+    candidates, rows, categories, second = golden_inputs()
+    tuning = next(item["id"] for item in build_golden_set(candidates, rows, categories, second) if item["split"] == "tuning")
+    record = [hole(tuning, span={"start": 10, "end": 90}), hole(tuning, span={"start": 100, "end": 190}) | {"n": 2}]
+    confirmation = [
+        {"first_n": 1, "control": None, "answers": "yes", "justification": "It does.", "reviewer": "confirming-model"},
+        {"first_n": 2, "control": None, "answers": "no", "justification": "A neighbouring rule.", "reviewer": "confirming-model"},
+        {"first_n": 2, "control": "hard-negative", "answers": "yes", "justification": "X.", "reviewer": "confirming-model"},
+    ]
+
+    after = build_golden_set(candidates, rows, categories, second, hole_review=record, hole_confirmation=confirmation)
+
+    (item,) = [item for item in after if item["id"] == tuning]
+    assert item["gold_spans"][1:] == [
+        {"opinion_id": MARLOW, "start": 10, "end": 90, "source": "hole-filling", "reviewer": "reviewer-model",
+         "justification": "It says so.", "confirmed_by": "confirming-model", "confirmation": "It does."}]
+    assert {item["version"] for item in after} == {3}
+    with pytest.raises(ValueError, match="a yes with no confirmation"):
+        build_golden_set(candidates, rows, categories, second, hole_review=record, hole_confirmation=confirmation[:1])
 
 
 def reviewed(kept, rejected, reason):
@@ -281,8 +369,14 @@ def test_committed_hole_review_record_has_its_controls_and_only_passage_sized_sp
     spans = [row for row in record if "span" in row]
     assert spans and all(golden_set[row["id"]]["split"] == "tuning" and not row["control"] for row in spans)
     assert all(0 < row["span"]["end"] - row["span"]["start"] <= MAX_SPAN for row in spans)
+    confirmation = read_jsonl(ROOT / "golden/hole_confirmation.jsonl")
+    assert [sum(row["control"] == kind for row in confirmation) for kind in ("hard-negative", "positive")] == [
+        HARD_NEGATIVES, CONFIRM_POSITIVES]
+    asked = {row["first_n"]: row for row in confirmation if not row["control"]}
+    assert set(asked) == {row["n"] for row in record if row["answers"] == "yes" and not row["control"]}
     added = [span for item in golden_set.values() for span in item["gold_spans"] if span.get("source") == "hole-filling"]
-    assert len(added) == len(spans)
+    assert len(added) == sum(asked[row["n"]]["answers"] == "yes" for row in spans)
+    assert all(span["confirmed_by"] and span["confirmation"] for span in added)
     for item in golden_set.values():
         if item["split"] == "held-out":
             assert len(item["gold_spans"]) == 1 and "source" not in item["gold_spans"][0]

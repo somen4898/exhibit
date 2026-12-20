@@ -186,7 +186,8 @@ def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedde
             f"{sum(len(item['gold_spans']) > len(mined[item['id']]) for item in tuning)} tuning queries were added by "
             "hole filling. The first column of numbers scores each config on the mined gold spans alone, which is "
             "how the held-out split is scored; the last counts the queries that are a hit only through an added "
-            "gold span.",
+            f"gold span. {sum(len(item['gold_spans']) >= 5 for item in tuning)} tuning queries have 5 or more gold "
+            "spans: a query with that many answers in the corpus is a generic question.",
             _table(["Config", "recall@10, mined gold spans only", "recall@10", "Queries gained from hole filling"], rows),
         ]
 
