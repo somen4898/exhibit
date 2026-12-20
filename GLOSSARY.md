@@ -103,6 +103,18 @@ The share of queries with a relevant chunk among the ranked chunks read in order
 **Within noise**:
 The fixed wording for a difference whose paired bootstrap 95% interval includes zero; no direction is claimed for it.
 
+**Hole filling**:
+Reading what the configs retrieved for a tuning-split query and recording every passage that also answers it as an extra gold span, so a config is not scored as missing when it finds a different right answer.
+
+**Confirmation pass**:
+A second review of every passage the hole-filling reviewer accepted, on the quoted text alone; only confirmed holes are kept.
+
+**Control**:
+An item with a known right verdict mixed unmarked into a review sheet to check the reviewer: a positive control should be accepted, a negative control rejected, and a hard negative control is on the query's subject without answering it.
+
+**Self-agreement**:
+The share of 20 items on which the reviewer, asked again without seeing its first verdict, gives the same verdict.
+
 **Relevant**:
 A chunk is relevant to a query when it contains at least half of the characters of any of that query's gold spans. Relevance is yes or no.
 _Avoid_: correct, matching
