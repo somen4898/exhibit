@@ -163,7 +163,7 @@ def test_a_baseline_of_a_config_with_models_records_the_embeddings_the_reranker_
     assert json.dumps(evaluated("recommended")) == json.dumps(recommended)  # the second run reads the caches
     assert "dense" not in evaluated("ci") and evaluated("ci")["config"]["retrieval"] == "keyword"
     # Both are over the same golden set and corpus, so the one comparison serves either.
-    assert "gate" in compare(recommended, evaluated("ci"))["message"]
+    assert "recall@10 went from" in compare(recommended, evaluated("ci"))["message"]
 
 
 def run_gate(gate):

@@ -1,6 +1,6 @@
 # The recommended config
 
-Written by hand for ticket 09. Every number in the sections up to "The gate" is from the tuning split, in
+Written by hand for ticket 09. Every number in the sections up to "The held-out split" is from the tuning split unless it says otherwise, in
 [`tuning-ladder.md`](tuning-ladder.md): 66 queries of golden set v3, where one query is 1.5 points of recall@10.
 The golden set is model-reviewed. "Within noise" is the fixed wording for a difference whose paired bootstrap 95%
 interval includes zero; no direction is claimed for such a difference anywhere below.
@@ -71,8 +71,8 @@ longer search buy nothing that this golden set can show.
 
 **Why not chunk size 2000.** It is within noise of chunk size 1000 in both views (+0.0303 in the top 10, -0.0152
 within the budget), so it is tied. Its top 10 holds 19,914 characters, twice the text for the reader or the answering
-model to get through, and its lead in the top 10 view comes with that doubling: within the same 10,000 characters no
-direction can be claimed. Also 78.6% of its reranker pairs (2,595 of 3,300) are over the reranker's 512-token limit
+model to get through, and neither view shows that the extra text finds more: no direction can be claimed in the top
+10 or within the same 10,000 characters. Also 78.6% of its reranker pairs (2,595 of 3,300) are over the reranker's 512-token limit
 and are truncated, so the reranker ranks most chunks without seeing their ends.
 
 **Why not chunk size 500.** In the top 10 view it is behind chunk size 1000 with an interval that excludes zero
