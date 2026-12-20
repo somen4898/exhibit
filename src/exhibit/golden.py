@@ -2,8 +2,10 @@
 
 A candidate and the golden item made from it share one id, `q-<citing opinion id>`.
 Review is by a model (ADR-0002): one model drafts a query per candidate and a
-reviewer, in a separate pass, accepts, rewords or rejects it. A second reviewer
-then judges every passed item from the query and the gold span alone.
+reviewer, in a separate pass, accepts, rewords or rejects it. A second review
+then judges every passed item from the query and the gold span alone, and a
+third judges the items it rejected as fragments on the sentence the gold span
+is in.
 """
 
 import json
@@ -66,6 +68,37 @@ Write one line of JSON per item, in the order of the sheet, with the keys in thi
 
 {"n": 12, "answered": "partly", "specific": "specific", "standalone": "fragment", "leak": "no", \
 "justification": "One sentence.", "verdict": "reject", "reason": "fragment"}
+
+`n` is the item's number. Leave `reason` out when the verdict is `keep`.
+"""
+# The third review: the items the second rejected as fragments, judged on the sentence around the gold span.
+THIRD_ANSWERS = {"answered": SECOND_ANSWERS["answered"], "leak": SECOND_ANSWERS["leak"]}
+THIRD_SHEETS = 4
+THIRD_DECOYS = 8
+THIRD_INSTRUCTIONS = """\
+# Review sheet
+
+You are checking items for a test of a search engine that runs over a collection of about 1,000 United States
+federal court opinions. Each item below pairs a query, a question a lawyer might type, with an excerpt from one
+opinion. Text is marked in the excerpt, between `[[` and `]]`. The marked text is often only part of a sentence.
+The excerpt is cut to a fixed length, so it can start or stop in the middle of a word.
+
+Judge every item on its own, from this sheet alone. For each item answer these, in this order:
+
+1. `answered`: read the complete sentence or sentences that contain the marked text. Do they, as written in the
+   opinion, answer the query? `yes`, `partly` or `no`. Sentences that do not contain any marked text do not count.
+2. `leak`: does the query repeat distinctive wording of the marked text? `no` or `yes`.
+3. `justification`: one sentence, written before the verdict, on what decides this item.
+4. `verdict`: `keep` or `reject`. `keep` is only for an item you answered `yes` and `no`. A rejection has exactly
+   one `reason`: `not-answered` when you answered `partly` or `no` to 1, otherwise `leak`.
+
+Be strict: `partly` means `reject`, and when you are unsure, reject. A reviewer who keeps everything is not doing
+the job, and neither is one who rejects to look tough: each verdict must follow from your own answers to 1 and 2.
+
+Write one line of JSON per item, in the order of the sheet, with the keys in this order:
+
+{"n": 12, "answered": "partly", "leak": "no", "justification": "One sentence.", "verdict": "reject", \
+"reason": "not-answered"}
 
 `n` is the item's number. Leave `reason` out when the verdict is `keep`.
 """
@@ -165,11 +198,37 @@ def second_review_items(review, categories):
     return [{"n": n, **item} for n, item in enumerate(items, start=1)]
 
 
-def render_second_sheet(items, candidates, review, corpus_dir):
+def third_review_items(review, second_review, categories):
+    """What the third reviewer is asked: every item the second review rejected as a fragment, and THIRD_DECOYS decoys.
+
+    As `second_review_items`, on THIRD_SHEETS sheets. Each sheet gets the
+    same number of decoys, and no item is the source of two decoys.
+    """
+    rng = random.Random(SEED)
+    ids = sorted(row["id"] for row in second_review if not row["decoy"] and row.get("reason") == "fragment")
+    rng.shuffle(ids)
+    items = [{"id": id, "decoy": False, "query_of": id, "span_of": id, "sheet": position % THIRD_SHEETS + 1}
+             for position, id in enumerate(ids)]
+    sheet = {item["id"]: item["sheet"] for item in items}
+    used = {row["id"] for row in review if "query" in row and row.get("used", True)}
+    pool = sorted(used & set(ids))
+    for number in range(1, THIRD_DECOYS + 1):
+        on = (number - 1) % THIRD_SHEETS + 1
+        free = [id for id in pool if sheet[id] != on]
+        query_of = rng.choice(free)
+        span_of = rng.choice([id for id in free if categories["items"][id] != categories["items"][query_of]])
+        pool = [id for id in pool if id not in (query_of, span_of)]
+        items.append({"id": f"decoy-{number:02}", "decoy": True, "query_of": query_of, "span_of": span_of, "sheet": on})
+    rng.shuffle(items)
+    items.sort(key=lambda item: item["sheet"])
+    return [{"n": n, **item} for n, item in enumerate(items, start=1)]
+
+
+def render_second_sheet(items, candidates, review, corpus_dir, instructions=SECOND_INSTRUCTIONS):
     """The instructions, then for each item only its number, its query and its gold span marked in context."""
     candidates = {item_id(candidate): candidate for candidate in candidates}
     queries = {row["id"]: row["query"] for row in review if "query" in row}
-    sections = [SECOND_INSTRUCTIONS]
+    sections = [instructions]
     for item in items:
         candidate = candidates[item["span_of"]]
         text = (Path(corpus_dir) / f"{candidate['cited_opinion']}.txt").read_bytes().decode("utf-8")
@@ -181,12 +240,13 @@ def render_second_sheet(items, candidates, review, corpus_dir):
     return "\n".join(sections)
 
 
-def record_second_review(items, answers, reviewer):
+def record_second_review(items, answers, reviewer, questions=SECOND_ANSWERS):
     """Read the second reviewer's answers back: one row of the second review record per item, decoys included.
 
     A verdict that does not follow from its own answers is refused: `keep`
-    needs the passing answer to all four questions, and a rejection's reason
-    must name a question the reviewer answered otherwise.
+    needs the passing answer to every question, and a rejection's reason
+    must name a question the reviewer answered otherwise. The third review
+    is recorded the same way, with THIRD_ANSWERS as its `questions`.
     """
     numbers = [answer["n"] for answer in answers]
     if len(set(numbers)) < len(numbers) or set(numbers) - {item["n"] for item in items}:
@@ -198,7 +258,7 @@ def record_second_review(items, answers, reviewer):
         if answer is None:
             raise ValueError(f"item {item['n']}: no answer")
         failed = set()
-        for question, allowed in SECOND_ANSWERS.items():
+        for question, allowed in questions.items():
             if answer.get(question) not in allowed:
                 raise ValueError(f"item {item['n']}: {question} must be one of {allowed}")
             if answer[question] != allowed[0]:
@@ -211,7 +271,7 @@ def record_second_review(items, answers, reviewer):
         elif answer.get("verdict") != "reject" or SECOND_REASONS.get(answer.get("reason")) not in failed:
             raise ValueError(f"item {item['n']}: a rejection needs a reason that its own answers give")
         row = {key: value for key, value in item.items() if not (key in ("query_of", "span_of") and not item["decoy"])}
-        row |= {question: answer[question] for question in SECOND_ANSWERS}
+        row |= {question: answer[question] for question in questions}
         row |= {"justification": answer["justification"], "verdict": answer["verdict"]}
         if answer["verdict"] == "reject":
             row["reason"] = answer["reason"]
@@ -219,18 +279,22 @@ def record_second_review(items, answers, reviewer):
     return rows
 
 
-def build_golden_set(candidates, review, categories, second_review=None, manifest=None):
+def build_golden_set(candidates, review, categories, second_review=None, manifest=None, third_review=None):
     """The golden items: every used, accepted row of the review record, with its category and split.
 
     The split is random within each category, TUNING_SHARE to the tuning
     split, and depends only on SEED and the item ids.
 
     With a second review record, the items it rejected are left out and the
-    rest keep their split. Below MIN_ITEMS, unused items the second review
-    kept are added in a seeded order, each to the split its category is
-    short of; with a corpus `manifest`, only those whose cited opinion it
-    lists, because the corpus is fixed. Any item removed or added makes
-    every item version 2.
+    rest keep their split. With a third review record as well, an item the
+    second review rejected as a fragment stays in when the third kept it: a
+    gold span marks where the answer is, and may be a fragment of it. Below
+    MIN_ITEMS, unused items that passed are added in a seeded order, each to
+    the split its category is short of; with a corpus `manifest`, only those
+    whose cited opinion it lists, because the corpus is fixed. Any item
+    removed or added makes every item version 2. Each item says how it
+    passed: `second_review` is `kept` or `fragment`, and a `fragment` item
+    has `third_review` `kept`.
     """
     candidates = {item_id(candidate): candidate for candidate in candidates}
 
@@ -265,14 +329,29 @@ def build_golden_set(candidates, review, categories, second_review=None, manifes
         return items
 
     second = {row["id"]: row for row in second_review if not row["decoy"]}
+    third = {row["id"]: row for row in third_review or [] if not row["decoy"]}
+    passes = {}
     for row in review:
-        if "query" in row and row["id"] not in second:
+        if "query" not in row:
+            continue
+        if row["id"] not in second:
             raise ValueError(f"{row['id']}: passed the first review and has no second review")
-    kept = [item for item in items if second[item["id"]]["verdict"] == "keep"]
+        verdict = second[row["id"]]
+        if verdict["verdict"] == "keep":
+            passes[row["id"]] = {"second_review": "kept", "second_reviewer": verdict["reviewer"]}
+        elif verdict["reason"] == "fragment" and third_review is not None:
+            if row["id"] not in third:
+                raise ValueError(f"{row['id']}: rejected as a fragment and has no third review")
+            if third[row["id"]]["verdict"] == "keep":
+                passes[row["id"]] = {
+                    "second_review": "fragment", "second_reviewer": verdict["reviewer"],
+                    "third_review": "kept", "third_reviewer": third[row["id"]]["reviewer"],
+                }
+    kept = [item for item in items if item["id"] in passes]
     spare = sorted(
         (
             row for row in review
-            if row.get("used") is False and second[row["id"]]["verdict"] == "keep"
+            if row.get("used") is False and row["id"] in passes
             and (manifest is None or candidates[row["id"]]["cited_opinion"] in manifest)
         ),
         key=lambda row: row["id"],
@@ -285,7 +364,7 @@ def build_golden_set(candidates, review, categories, second_review=None, manifes
         kept.append(item)
     kept.sort(key=lambda item: item["id"])
     version = 1 if [item["id"] for item in kept] == [item["id"] for item in items] else 2
-    return [item | {"version": version, "second_reviewer": second[item["id"]]["reviewer"]} for item in kept]
+    return [item | {"version": version} | passes[item["id"]] for item in kept]
 
 
 def word_overlap(golden_set, corpus):
@@ -329,26 +408,36 @@ def run_review_sheet(args):
     print(render_sheet(candidates[batch - 1::batches], args.corpus, notes))
 
 
-def run_second_review_sheet(args):
+def second_or_third(args):
+    """The items and the instructions of the second review, or of the third when `--third` is given."""
     review = read_jsonl(args.review)
-    items = second_review_items(review, json.loads(Path(args.categories).read_text(encoding="utf-8")))
+    categories = json.loads(Path(args.categories).read_text(encoding="utf-8"))
+    if args.third:
+        return third_review_items(review, read_jsonl(args.second_review), categories), THIRD_INSTRUCTIONS, THIRD_ANSWERS
+    return second_review_items(review, categories), SECOND_INSTRUCTIONS, SECOND_ANSWERS
+
+
+def run_second_review_sheet(args):
+    items, instructions, _ = second_or_third(args)
     print(render_second_sheet(
-        [item for item in items if item["sheet"] == args.sheet], read_jsonl(args.candidates), review, args.corpus,
+        [item for item in items if item["sheet"] == args.sheet], read_jsonl(args.candidates), read_jsonl(args.review),
+        args.corpus, instructions,
     ))
 
 
 def run_record_second_review(args):
-    items = second_review_items(read_jsonl(args.review), json.loads(Path(args.categories).read_text(encoding="utf-8")))
+    items, _, questions = second_or_third(args)
     answers = [answer for path in args.answers for answer in read_jsonl(path)]
-    rows = record_second_review(items, answers, args.reviewer)
-    write_jsonl(args.out, rows)
+    rows = record_second_review(items, answers, args.reviewer, questions)
+    out = args.out or ("golden/review3.jsonl" if args.third else "golden/review2.jsonl")
+    write_jsonl(out, rows)
     tally = {}
     for row in rows:
         key = ("decoy " if row["decoy"] else "") + row["verdict"] + (f": {row['reason']}" if "reason" in row else "")
         tally[key] = tally.get(key, 0) + 1
     for key in sorted(tally):
         print(f"{key}: {tally[key]}")
-    print(f"wrote {len(rows)} second review rows to {args.out}")
+    print(f"wrote {len(rows)} review rows to {out}")
 
 
 def run_record_review(args):
@@ -368,7 +457,7 @@ def run_golden_set(args):
     categories = json.loads(Path(args.categories).read_text(encoding="utf-8"))
     items = build_golden_set(
         read_jsonl(args.candidates), read_jsonl(args.review), categories, read_jsonl(args.second_review),
-        json.loads(Path(args.manifest).read_text(encoding="utf-8")),
+        json.loads(Path(args.manifest).read_text(encoding="utf-8")), read_jsonl(args.third_review),
     )
     write_jsonl(args.out, items)
     print(f"{'category':<24}{'tuning':>8}{'held-out':>10}")

@@ -9,8 +9,9 @@ import pytest
 from exhibit.__main__ import main
 from exhibit.evaluate import load_corpus, load_golden_set, manifest_hash
 from exhibit.golden import (
-    DECOYS, MAX_ITEMS, MIN_ITEMS, SHEETS, build_golden_set, corpus_manifest, read_jsonl, record_review,
-    record_second_review, render_second_sheet, render_sheet, second_review_items, word_overlap,
+    DECOYS, MAX_ITEMS, MIN_ITEMS, SHEETS, THIRD_ANSWERS, THIRD_DECOYS, THIRD_INSTRUCTIONS, THIRD_SHEETS,
+    build_golden_set, corpus_manifest, read_jsonl, record_review, record_second_review, render_second_sheet,
+    render_sheet, second_review_items, third_review_items, word_overlap,
 )
 
 ROOT = Path(__file__).parent.parent
@@ -155,16 +156,79 @@ KEEP = {"answered": "yes", "specific": "specific", "standalone": "standalone", "
         "justification": "States the rule asked for.", "verdict": "keep"}
 
 
-def second_review(rows, categories, rejected=()):
+def second_review(rows, categories, rejected=(), fragments=()):
     items = second_review_items(rows, categories)
     answers = [
         {"n": item["n"], **KEEP} | (
             {"answered": "no", "verdict": "reject", "reason": "not-answered"}
-            if item["decoy"] or item["id"] in rejected else {}
+            if item["decoy"] or item["id"] in rejected else
+            {"standalone": "fragment", "verdict": "reject", "reason": "fragment"} if item["id"] in fragments else {}
         )
         for item in items
     ]
     return record_second_review(items, answers, "second-model")
+
+
+def third_review(rows, second, categories, rejected=()):
+    items = third_review_items(rows, second, categories)
+    answers = [
+        {"n": item["n"], "answered": "yes", "leak": "no", "justification": "The sentence answers it.", "verdict": "keep"}
+        | ({"answered": "partly", "verdict": "reject", "reason": "not-answered"}
+           if item["decoy"] or item["id"] in rejected else {})
+        for item in items
+    ]
+    return record_second_review(items, answers, "third-model", THIRD_ANSWERS)
+
+
+FRAGMENTS = {f"q-{n}" for n in range(1, 31)}
+
+
+def test_third_review_asks_about_the_fragments_and_about_decoys_spread_evenly_over_the_sheets():
+    candidates, rows, categories = passed(40)
+    second = second_review(rows, categories, rejected={"q-35"}, fragments=FRAGMENTS)
+    items = third_review_items(rows, second, categories)
+
+    assert items == third_review_items(rows, second, categories)
+    assert {item["id"] for item in items if not item["decoy"]} == FRAGMENTS
+    decoys = [item for item in items if item["decoy"]]
+    assert Counter(decoy["sheet"] for decoy in decoys) == {sheet: THIRD_DECOYS // THIRD_SHEETS for sheet in range(1, THIRD_SHEETS + 1)}
+    sheet = {item["id"]: item["sheet"] for item in items}
+    sources = [id for decoy in decoys for id in (decoy["query_of"], decoy["span_of"])]
+    assert len(set(sources)) == 2 * THIRD_DECOYS and set(sources) <= FRAGMENTS  # no item is used twice
+    for decoy in decoys:
+        assert categories["items"][decoy["query_of"]] != categories["items"][decoy["span_of"]]
+        assert decoy["sheet"] not in (sheet[decoy["query_of"]], sheet[decoy["span_of"]])
+
+    text = render_second_sheet(items, candidates, rows, FIXTURES / "corpus", THIRD_INSTRUCTIONS)
+    assert "complete sentence or sentences that contain the marked text" in text
+    assert text.count("\n## Item ") == 30 + THIRD_DECOYS
+    for hidden in ("Sentence of opinion", "q-", "decoy", "fragment", "standalone", "second-model"):
+        assert hidden not in text
+
+    record = third_review(rows, second, categories, rejected={"q-2"})
+    by_id = {row["id"]: row for row in record}
+    assert {key: value for key, value in by_id["q-2"].items() if key not in ("n", "sheet")} == {
+        "id": "q-2", "decoy": False, "answered": "partly", "leak": "no", "justification": "The sentence answers it.",
+        "verdict": "reject", "reason": "not-answered", "reviewer": "third-model",
+    }
+
+
+def test_a_fragment_the_third_review_keeps_stays_in_the_golden_set_and_says_how_it_passed():
+    candidates, rows, categories = passed(MIN_ITEMS + 10)
+    v1 = {item["id"]: item for item in build_golden_set(candidates, rows, categories)}
+    second = second_review(rows, categories, rejected={"q-35"}, fragments=FRAGMENTS)
+    third = third_review(rows, second, categories, rejected={"q-2"})
+
+    golden_set = {item["id"]: item for item in build_golden_set(candidates, rows, categories, second, None, third)}
+    assert set(v1) - set(golden_set) == {"q-2", "q-35"}
+    assert golden_set["q-1"] == v1["q-1"] | {
+        "version": 2, "second_review": "fragment", "second_reviewer": "second-model",
+        "third_review": "kept", "third_reviewer": "third-model",
+    }
+    assert golden_set["q-40"] == v1["q-40"] | {"version": 2, "second_review": "kept", "second_reviewer": "second-model"}
+
+    with pytest.raises(ValueError, match="q-7"):
+        build_golden_set(candidates, rows, categories, second, None, [row for row in third if row["id"] != "q-7"])
 
 
 def test_second_review_record_keeps_the_answers_the_verdict_and_what_each_row_was():
@@ -230,13 +294,18 @@ def test_second_review_commands_print_a_sheet_and_write_the_record(tmp_path, cap
     assert sheet.startswith("# Review sheet") and "## Item 50\n" in sheet and "## Item 1\n" not in sheet
 
     (tmp_path / "answers").write_text("".join(
-        json.dumps({"n": n, **KEEP} | ({"standalone": "fragment", "verdict": "reject", "reason": "fragment"} if n < 3 else {}))
+        json.dumps({"n": n, **KEEP} | ({"standalone": "fragment", "verdict": "reject", "reason": "fragment"} if n < 30 else {}))
         + "\n" for n in range(1, 51)
     ))
     main(["record-second-review", *paths, "--answers", str(tmp_path / "answers"), "--reviewer", "second-model",
           "--out", str(tmp_path / "review2")])
     assert len(read_jsonl(tmp_path / "review2")) == 50
-    assert "wrote 50 second review rows" in capsys.readouterr().out
+    assert "wrote 50 review rows" in capsys.readouterr().out
+
+    third = ["--third", "--second-review", str(tmp_path / "review2")]
+    main(["second-review-sheet", *paths, *third, "--candidates", str(tmp_path / "candidates"),
+          "--corpus", str(FIXTURES / "corpus"), "--sheet", "1"])
+    assert "complete sentence or sentences" in capsys.readouterr().out
 
 
 def test_items_the_second_review_rejects_leave_the_golden_set_and_the_rest_keep_everything_but_the_version():
@@ -244,11 +313,11 @@ def test_items_the_second_review_rejects_leave_the_golden_set_and_the_rest_keep_
     v1 = build_golden_set(candidates, rows, categories)
 
     unchanged = build_golden_set(candidates, rows, categories, second_review(rows, categories))
-    assert unchanged == [item | {"second_reviewer": "second-model"} for item in v1]
+    assert unchanged == [item | {"second_review": "kept", "second_reviewer": "second-model"} for item in v1]
 
     v2 = build_golden_set(candidates, rows, categories, second_review(rows, categories, rejected={"q-3", "q-8"}))
     assert v2 == [
-        item | {"version": 2, "second_reviewer": "second-model"} for item in v1 if item["id"] not in ("q-3", "q-8")
+        item | {"version": 2, "second_review": "kept", "second_reviewer": "second-model"} for item in v1 if item["id"] not in ("q-3", "q-8")
     ]
 
 
@@ -267,7 +336,7 @@ def test_below_the_minimum_the_golden_set_is_topped_up_from_unused_items_the_sec
     added = [item for item in v2 if item["id"] in unused]
     assert len(added) == 4 and unused[0] not in {item["id"] for item in added}
     assert [item for item in v2 if item["id"] not in unused] == [
-        item | {"version": 2, "second_reviewer": "second-model"} for item in v1 if item["id"] not in lost
+        item | {"version": 2, "second_review": "kept", "second_reviewer": "second-model"} for item in v1 if item["id"] not in lost
     ]
     rule = Counter(item["split"] for item in v2 if item["category"] == "rule")
     assert abs(rule["tuning"] - 0.6 * sum(rule.values())) <= 1
@@ -373,12 +442,14 @@ def test_committed_golden_set_is_what_both_review_records_and_the_seed_give():
     categories = json.loads((ROOT / "golden/categories.json").read_text())
     second = read_jsonl(ROOT / "golden/review2.jsonl")
     manifest = json.loads((ROOT / "golden/corpus_manifest.json").read_text())
-    assert build_golden_set(candidates, review, categories, second, manifest) == GOLDEN_SET
+    third = read_jsonl(ROOT / "golden/review3.jsonl")
+    assert build_golden_set(candidates, review, categories, second, manifest, third) == GOLDEN_SET
     assert {item["split"] for item in GOLDEN_SET} == {"tuning", "held-out"}
 
     # Against v1: nothing the second review rejected is in, and what stayed kept its query, category and split.
     v1 = {item["id"]: item for item in build_golden_set(candidates, review, categories)}
-    rejected = {row["id"] for row in second if row["verdict"] == "reject"}
+    third_kept = {row["id"] for row in third if row["verdict"] == "keep"}
+    rejected = {row["id"] for row in second if row["verdict"] == "reject"} - third_kept
     ids = {item["id"] for item in GOLDEN_SET}
     assert not ids & rejected
     assert set(v1) - rejected <= ids
@@ -396,6 +467,13 @@ def test_committed_second_review_record_covers_every_passed_item_and_the_decoys(
     assert sorted(row["id"] for row in second if not row["decoy"]) == sorted(row["id"] for row in review if "query" in row)
     assert sum(row["decoy"] for row in second) == DECOYS
     assert {row["reviewer"] for row in second}.isdisjoint({row["drafter"] for row in review})
+
+    third = read_jsonl(ROOT / "golden/review3.jsonl")
+    assert sorted(row["id"] for row in third if not row["decoy"]) == sorted(
+        row["id"] for row in second if row.get("reason") == "fragment"
+    )
+    assert sum(row["decoy"] for row in third) == THIRD_DECOYS
+    assert {row["reviewer"] for row in third}.isdisjoint({row["drafter"] for row in review})
 
 
 def test_committed_corpus_manifest_has_every_cited_opinion_and_no_citing_opinion():

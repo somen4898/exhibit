@@ -75,6 +75,9 @@ def main(argv=None):
     second_sheet_command.add_argument("--categories", default="golden/categories.json")
     second_sheet_command.add_argument("--corpus", required=True, help="directory of <opinion id>.txt files")
     second_sheet_command.add_argument("--sheet", type=int, required=True, help="which sheet to print, from 1")
+    second_sheet_command.add_argument("--third", action="store_true",
+                                      help="the third review: the items the second rejected as fragments")
+    second_sheet_command.add_argument("--second-review", default="golden/review2.jsonl")
     second_sheet_command.set_defaults(run=run_second_review_sheet)
 
     second_record_command = subcommands.add_parser(
@@ -83,7 +86,9 @@ def main(argv=None):
     second_record_command.add_argument("--categories", default="golden/categories.json")
     second_record_command.add_argument("--answers", required=True, nargs="+", help="JSONL of the reviewer's answers")
     second_record_command.add_argument("--reviewer", required=True, help="id of the model that did the second review")
-    second_record_command.add_argument("--out", default="golden/review2.jsonl")
+    second_record_command.add_argument("--third", action="store_true", help="record the third review")
+    second_record_command.add_argument("--second-review", default="golden/review2.jsonl")
+    second_record_command.add_argument("--out", help="default golden/review2.jsonl, or golden/review3.jsonl with --third")
     second_record_command.set_defaults(run=run_record_second_review)
 
     golden_command = subcommands.add_parser("golden-set", help="write the golden set from the review record")
@@ -91,6 +96,7 @@ def main(argv=None):
     golden_command.add_argument("--review", default="golden/review.jsonl")
     golden_command.add_argument("--categories", default="golden/categories.json")
     golden_command.add_argument("--second-review", default="golden/review2.jsonl")
+    golden_command.add_argument("--third-review", default="golden/review3.jsonl")
     golden_command.add_argument("--manifest", default="golden/corpus_manifest.json",
                                 help="corpus manifest: top up only with items whose cited opinion it lists")
     golden_command.add_argument("--out", default="golden/golden_set.jsonl")
