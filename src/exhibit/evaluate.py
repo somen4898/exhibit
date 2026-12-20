@@ -1,5 +1,6 @@
 import hashlib
 import json
+import sys
 from dataclasses import asdict, dataclass
 from math import log2
 from pathlib import Path
@@ -8,10 +9,14 @@ from typing import NamedTuple
 
 from exhibit.dense import dense_search, load_embedder
 from exhibit.keyword import keyword_search
+from exhibit.rerank import cached_reranker, load_reranker
 
 K = 10
 METRICS = ("recall@10", "mrr@10", "ndcg@10")
-RETRIEVAL_METHODS = ("keyword", "dense", "oracle", "null")
+RETRIEVAL_METHODS = ("keyword", "dense", "hybrid", "oracle", "null")
+FUSION_DEPTH = 100  # hybrid fuses this many results from each of keyword and dense search
+FUSION_K = 60  # the constant of reciprocal rank fusion
+RERANK_DEPTH = 50  # a reranker re-sorts this many results
 
 
 @dataclass(frozen=True)
@@ -19,7 +24,8 @@ class Config:
     chunk_size: int
     retrieval: str  # one of RETRIEVAL_METHODS
     chunk_overlap: float = 0.15
-    embedding_model: str | None = None  # dense retrieval only: one of exhibit.dense.MODELS
+    embedding_model: str | None = None  # dense and hybrid retrieval only: one of exhibit.dense.MODELS
+    reranker: str | None = None  # one of exhibit.rerank.RERANKERS; re-sorts the top RERANK_DEPTH results
 
 
 class Chunk(NamedTuple):
@@ -90,11 +96,21 @@ def score(relevant_flags):
     return {"recall@10": 1.0, "mrr@10": 1 / rank, "ndcg@10": 1 / log2(rank + 1)}
 
 
-def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index"):
+def fuse(rankings):
+    """Reciprocal rank fusion: each ranking gives an item 1 / (FUSION_K + its rank); ties go to the lower item."""
+    scores = {}
+    for ranking in rankings:
+        for rank, item in enumerate(ranking, start=1):
+            scores[item] = scores.get(item, 0.0) + 1 / (FUSION_K + rank)
+    return sorted(scores, key=lambda item: (-scores[item], item))
+
+
+def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index", reranker=None):
     """Score a config against a golden set; return per-query results and aggregates.
 
-    A dense config keeps its chunk embeddings in `cache_dir` and loads its
-    model unless an `embedder` is passed.
+    A dense or hybrid config keeps its chunk embeddings in `cache_dir`, and a
+    config with a reranker keeps its scores there. Models are loaded unless an
+    `embedder` or a `reranker` is passed.
     """
     if not golden_set:
         raise ValueError("the golden set is empty")
@@ -105,6 +121,7 @@ def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index"):
                 raise ValueError(f"golden item {item['id']}: gold span {span} is not in the corpus")
 
     dense_report = None
+    depth = RERANK_DEPTH if config.reranker else K
     # search(golden item) -> ranked chunks
     if config.retrieval == "oracle":  # fed the gold spans themselves; must score 1.0
         def search(item):
@@ -112,21 +129,43 @@ def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index"):
             return [Chunk(o, start, end, corpus[o][start:end]) for o, start, end in spans]
     else:
         chunks = chunk_corpus(corpus, config.chunk_size, config.chunk_overlap)
-        if config.retrieval == "keyword":
+        if config.retrieval in ("keyword", "hybrid"):
             bm25 = keyword_search([chunk.text for chunk in chunks])
-            search = lambda item: [chunks[i] for i in bm25(item["query"], K)]
-        elif config.retrieval == "dense":
+        if config.retrieval in ("dense", "hybrid"):
             embedder = embedder or load_embedder(config.embedding_model)
             nearest, dense_report = dense_search(config, corpus, chunks, embedder, cache_dir)
-            search = lambda item: [chunks[i] for i in nearest(item["query"], K)]
+        if config.retrieval == "keyword":
+            search = lambda item: [chunks[i] for i in bm25(item["query"], depth)]
+        elif config.retrieval == "dense":
+            search = lambda item: [chunks[i] for i in nearest(item["query"], depth)]
+        elif config.retrieval == "hybrid":
+            # Chunks are in chunk id order, so the lower index is the lower chunk id.
+            search = lambda item: [
+                chunks[i]
+                for i in fuse([bm25(item["query"], FUSION_DEPTH), nearest(item["query"], FUSION_DEPTH)])[:depth]
+            ]
         elif config.retrieval == "null":  # returns nothing; must score 0.0
             search = lambda item: []
         else:
             raise ValueError(f"unknown retrieval method: {config.retrieval!r}")
 
+    rerank_report = None
+    if config.reranker:
+        rerank, rerank_report, rerank_work = cached_reranker(
+            config, reranker or load_reranker(config.reranker), cache_dir)
+        rerank_report.update(reordered=0, hits_gained=0, hits_lost=0)
+
     queries = []
     for item in golden_set:
         ranked = search(item)
+        if config.reranker:
+            before = ranked[:K]
+            ranked = rerank(item["query"], ranked)[:K]
+            # The wiring check: how often reranking changed the top results, and whether the query is a hit.
+            was_hit, is_hit = (any(is_relevant(chunk, item["gold_spans"]) for chunk in top) for top in (before, ranked))
+            rerank_report["reordered"] += ranked != before
+            rerank_report["hits_gained"] += is_hit and not was_hit
+            rerank_report["hits_lost"] += was_hit and not is_hit
         flags = [is_relevant(chunk, item["gold_spans"]) for chunk in ranked]
         queries.append(
             {
@@ -154,4 +193,9 @@ def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index"):
     }
     if dense_report:
         result["dense"] = dense_report
+    if rerank_report:
+        result["rerank"] = rerank_report
+        print(f"reranker: scored {rerank_work['scored']} pairs in {rerank_work['seconds']:.1f} s on"
+              f" {rerank_report['device']}, reused {rerank_report['pairs'] - rerank_work['scored']},"
+              f" {rerank_work['path']}", file=sys.stderr)
     return result

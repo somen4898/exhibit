@@ -57,6 +57,31 @@ Tuning split of golden set v2 (66 queries), chunk size 1000 (56,603 chunks), on 
 | dense, `BAAI/bge-small-en-v1.5` | 0.4545 | 0.1812 | 0.2461 | 297 s on MPS, 1,055 s on CPU | 4 s | 87 MB | 4 of 56,603, truncated |
 | dense, `freelawproject/modernbert-embed-base_finetune_512` | 0.5303 | 0.2103 | 0.2863 | 1,418 s on MPS | 4 s | 174 MB | 0 of 56,603 |
 
+## Hybrid retrieval and the reranker
+
+`--retrieval hybrid` fuses the top 100 chunks of keyword search with the top 100 of dense search (`--embedding-model` names the dense half) by reciprocal rank fusion: each ranking gives a chunk 1 / (60 + its rank), and the sums are sorted. Keyword search returns only chunks that share a term with the query, so it can supply fewer than 100. `--reranker BAAI/bge-reranker-v2-m3` works with any retrieval method: the model scores the query against each of the top 50 chunks, and the 10 it scores highest are the results. Ties are broken by chunk id in both. Fusion and the sorting are written by hand; only the model call is a library's.
+
+```
+uv run exhibit evaluate --corpus DATA/opinions --manifest golden/corpus_manifest.json --golden-set golden/golden_set.jsonl \
+    --split tuning --retrieval hybrid --embedding-model freelawproject/modernbert-embed-base_finetune_512 \
+    --reranker BAAI/bge-reranker-v2-m3 --cache-dir DATA/index
+```
+
+- **Scores**: the reranker's raw scores are used, not their sigmoid, which rounds the strongest scores to the same 1.0. Inputs are a query and a chunk together, at most 512 tokens, in batches of 16.
+- **Cache**: scores are kept in `--cache-dir` as `rerank-<key>.json`, one file per reranker, input limit and device. An entry is one query with the whole list of chunks scored for it, not one query and chunk, because a score moves in its last digits with the other chunks in its batch (up to 1e-6 in a check of 400 pairs). A config therefore gets the same scores whatever other configs have cached, and a second run prints the same bytes. The price is that two configs share an entry only when they retrieve the same 50 chunks in the same order.
+- **Input limit**: every run prints how many query and chunk pairs are longer than the reranker's input limit; those are truncated to it, and the line says so.
+- **Wiring check**: every run with a reranker prints for how many queries it changed the top 10, and how many queries became hits or stopped being hits.
+
+Tuning split of golden set v2 (66 queries), chunk size 1000, on an Apple Silicon laptop (MPS), with `freelawproject/modernbert-embed-base_finetune_512` as the embedding model. These numbers pick no winner:
+
+| Config | recall@10 | MRR@10 | nDCG@10 | Top 10 changed by the reranker | Became hits | Stopped being hits |
+|---|---|---|---|---|---|---|
+| hybrid | 0.3939 | 0.2020 | 0.2480 | | | |
+| hybrid, reranker | 0.6212 | 0.3462 | 0.4120 | 66 of 66 queries | 16 | 1 |
+| dense, reranker | 0.6364 | 0.3480 | 0.4180 | 66 of 66 queries | 10 | 3 |
+
+Scoring 3,300 pairs (66 queries, 50 chunks each) took 328 s the first time, about 10 pairs a second on a machine shared with another job; a cached run of the whole command takes 14 to 20 s. No pair was over the 512-token limit. The cache file is 0.2 MB for the two reranked configs.
+
 ## The baseline and the gate
 
 The baseline (`golden/baseline.json`) is the committed scores of the gate config (`golden/gate_config.json`, keyword search at chunk size 1000 for now) over the whole golden set: the golden set version, the corpus manifest hash, the config, the aggregates, and each query's metrics and the rank of its first relevant chunk. Only this command writes it, and its output is committed in the same pull request as the change that moved the numbers:
