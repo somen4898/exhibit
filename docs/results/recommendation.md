@@ -100,8 +100,45 @@ HF_HOME=DATA/hf HF_HUB_OFFLINE=1 uv run exhibit report --split held-out --corpus
 
 It writes [`held-out-ladder.md`](held-out-ladder.md): all 8 ladder steps on the 46 held-out queries. The held-out
 split has mined gold spans only, so its numbers are read against the tuning ladder's "mined gold spans only" column
-and not against the numbers above. Whatever it shows, the recommendation above stands; the result is summarised
-below once the run exists.
+and not against the numbers above. Whatever it shows, the recommendation above stands.
+
+### What it showed
+
+Added after the run (commit `801da04`; the text above this heading was committed first, in `7926a17`). The run
+completed the first time; a second run from the caches wrote the same file above its Timing table. With 46 queries,
+one query is 2.2 points.
+
+| Config | Held-out recall@10 | 95% interval | Held-out recall within 10,000 characters | Tuning recall@10, mined gold spans only |
+| --- | --- | --- | --- | --- |
+| keyword | 0.1957 | [0.0870, 0.3261] | 0.1957 | 0.3182 |
+| dense, bge-small | 0.3696 | [0.2391, 0.5000] | 0.3696 | 0.4545 |
+| dense, FLP modernbert | 0.4783 | [0.3261, 0.6304] | 0.4783 | 0.5303 |
+| hybrid, FLP | 0.3696 | [0.2391, 0.5217] | 0.3696 | 0.3939 |
+| hybrid, FLP + reranker | 0.5652 | [0.4130, 0.6957] | 0.5652 | 0.6212 |
+| **dense, FLP + reranker** | **0.6522** | **[0.5000, 0.7826]** | **0.6522** | **0.6364** |
+| dense, FLP + reranker, 500 | 0.4130 | [0.2826, 0.5652] | 0.5000 | 0.4848 |
+| dense, FLP + reranker, 2000 | 0.7391 | [0.6087, 0.8696] | 0.6739 | 0.7273 |
+
+**Does the held-out split confirm the tuning ordering?** Mostly, and nowhere does it point the other way.
+
+- The configs fall in the same order by recall@10 on both splits.
+- No step has intervals that exclude zero in opposite directions on the two splits.
+- 5 of 8 steps read the same in the top 10 view and 4 of 8 within the budget. Where the reading differs, one split
+  is within noise and the other is not:
+  - Hybrid against dense alone: behind on tuning; on held-out -0.1087 with [-0.2174, +0.0000], within noise.
+  - The reranker on dense: on tuning scored on mined gold spans alone +0.1061 with [+0.0000, +0.2121], within noise
+    (it excludes zero on the full tuning gold spans); on held-out +0.1739 with [+0.0435, +0.3261], excludes zero.
+  - Dense + reranker against hybrid + reranker: within noise on tuning; on held-out +0.0870 (4 queries gained, none
+    lost) with [+0.0217, +0.1739], excludes zero. The tuning split called these tied and the rule preferred dense
+    for having fewer parts; the held-out split does not call them tied.
+  - Chunk size 500 within the budget: within noise on tuning; on held-out -0.1522 with [-0.2826, -0.0217], excludes
+    zero. In the top 10 view it is behind on both splits.
+- **The recommended config is not the highest on the held-out split.** Chunk size 2000 has recall@10 0.7391 against
+  0.6522, and 0.6739 against 0.6522 within 10,000 characters. Both differences are within noise ([-0.0435, +0.2174]
+  and [-0.1087, +0.1522]), as they were on tuning, so no direction is claimed, and 2000 still returns 19,918
+  characters in the top 10 with 77.7% of its reranker pairs truncated. The recommendation is unchanged.
+- Every held-out number is a lower bound (mined gold spans only), and every interval above is wide: the recommended
+  config's own recall@10 could plausibly be anywhere from 0.50 to 0.78.
 
 ## The gate
 
@@ -142,5 +179,10 @@ is not a direct dependency of this project, and the install is not what breaks t
 EXHIBIT_CORPUS=DATA/opinions EXHIBIT_CACHE=DATA/index HF_HOME=DATA/hf HF_HUB_OFFLINE=1 \
   uv run --extra dense pytest -m recommended_gate -s
 ```
+
+That baseline, computed on an Apple Silicon laptop (device `mps:0`) over all 112 queries of golden set v3: recall@10
+0.7589, MRR@10 0.4526, nDCG@10 0.5264. With embeddings and reranker scores cached the local gate takes about 8
+seconds. On another device the cache keys differ, so the first run embeds the corpus and scores every pair again,
+and the hits may not match a baseline made on MPS (MPS against CPU was compared only for bge-small, in ticket 05).
 
 Nothing enforces that local run. A change that degrades only dense retrieval or the reranker passes CI.
