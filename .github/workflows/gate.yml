@@ -1,0 +1,48 @@
+name: gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]  # a cache saved on main is the only one every pull request can restore
+
+concurrency:
+  group: gate-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests-and-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Tests
+        run: uv run pytest
+      - name: Restore the corpus
+        uses: actions/cache@v6
+        with:
+          path: data/opinions
+          key: corpus-${{ hashFiles('golden/corpus_manifest.json') }}
+      # Downloads only the opinions the cache did not restore, and verifies every checksum either way.
+      - name: Fetch and verify the corpus
+        run: uv run exhibit fetch --data-dir data --manifest golden/corpus_manifest.json
+      - name: Gate
+        run: uv run pytest -m gate
+        env:
+          EXHIBIT_CORPUS: data/opinions
+
+  # The check to require. A skipped job counts as passing for a required check, so this one always runs
+  # and fails unless the gate really ran and passed.
+  gate:
+    if: always()
+    needs: tests-and-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.tests-and-gate.result }}" = success
