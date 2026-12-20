@@ -140,10 +140,19 @@ Rule, fixed before the held-out split is scored: take the highest tuning recall 
 
 The repo owner, who is not a lawyer, read all 20 items of `docs/spot-check-20.md` (drawn with a fixed seed from golden set v2; the same items are in v3) and said they look okay: **20 of 20 agreed**, reported in chat, the sheet itself was not filled in. The README (ticket 12) may say exactly this: "spot check of 20 items by the repo owner, a non-lawyer: 20 of 20 agreed". It is not a review of the golden set, which stays model-reviewed (ADR-0002), and nothing may call the set human-reviewed.
 
-### Running now (2026-12-20)
+### Ticket 09: final results, the gate fallback, the red pull request (merged, PR #25)
 
-- Ticket 09 (recommendation write-up, held-out table, the gate fallback, the red pull request; measured on a hosted runner: 345 minutes on a full cache miss and 71 minutes to rescore, so the CI gate stays on keyword and the recommended config gets a local baseline): workspace "Exhibit 09" (`25a7dca6-b231-4475-bf2a-cb9b34584747`), branch `ticket-09-final-results`.
-- Ticket 12 (README) waits on 09 only.
+- `docs/results/recommendation.md`: the rule (both wordings and why it was reworded), the recommended config and the tradeoffs. Committed before the held-out run (commit order checked by the orchestrator).
+- `docs/results/held-out-ladder.md`, written by `exhibit report --split held-out --corpus <data>/opinions --cache-dir <data>/index` (default output `docs/results/<split>-ladder.md`). Scored once. 46 queries, mined gold spans only, recall@10 [95% interval] / recall within 10,000 characters: keyword 0.1957 [0.0870, 0.3261] / 0.1957; bge-small 0.3696 [0.2391, 0.5000] / 0.3696; dense FLP 0.4783 [0.3261, 0.6304] / 0.4783; hybrid 0.3696 [0.2391, 0.5217] / 0.3696; hybrid + reranker 0.5652 [0.4130, 0.6957] / 0.5652; **dense + reranker (recommended) 0.6522 [0.5000, 0.7826] / 0.6522**; dense + reranker 500: 0.4130 / 0.5000; 2000: 0.7391 [0.6087, 0.8696] / 0.6739.
+- Comparable only with the tuning ladder's "mined gold spans only" column (0.3182, 0.4545, 0.5303, 0.3939, 0.6212, 0.6364, 0.4848, 0.7273). Same order of configs on both splits, no step in opposite directions. The recommended config is not the highest on held-out: 2000 is above it in both views, within noise. The recommendation does not change.
+- Gate: the fallback was taken. Measured on a hosted runner (4 cores): 500 chunks embedded in 141.7 s, 100 reranker pairs in 76.5 s; projected 345 minutes on a full cache miss and 71 minutes to rescore, against limits of 90 and 30. `golden/gate_config.json` is `{"ci": keyword 1000, "recommended": dense FLP + reranker 1000}`. The required CI gate is unchanged (keyword, `golden/baseline.json`, recall@10 0.4018). The recommended config has `golden/baseline-recommended.json` (computed on MPS on this Mac: recall@10 0.7589, MRR@10 0.4526, nDCG@10 0.5264 over 112 queries), written by `exhibit baseline --gate recommended --corpus <data>/opinions --cache-dir <data>/index` and checked by `EXHIBIT_CORPUS=<data>/opinions EXHIBIT_CACHE=<data>/index HF_HOME=<data>/hf HF_HUB_OFFLINE=1 uv run --extra dense pytest -m recommended_gate -s` (about 8 s from caches). Nothing enforces the local gate, and its baseline is specific to MPS: the README must say both.
+- **Red pull request: https://github.com/somen4898/exhibit/pull/26** (branch `ticket-09-gate-demo-red`, based on main; indexes only the first 300 characters of each chunk for keyword search). Failing run: https://github.com/somen4898/exhibit/actions/runs/50629963736/job/156226612502. The gate prints recall@10 0.4018 to 0.2589 and 26 flipped queries with category and ranks. **Leave it open, never merge it, never push to it.**
+- All 112 queries are now cached for the 4 reranked configs (`rerank-e37da7c4effab6db.json`).
+- Also fixed: `exhibit corpus-manifest` reproduces the committed manifest from golden set v3 (test with marker `data`); a flaky timing assertion in `tests/test_report.py`.
+
+### Next
+
+- Ticket 12 (README), then `/retro`.
 - Prompts are in `.scratch/prompts/` on the main checkout (git-ignored).
 
 ## How to work
