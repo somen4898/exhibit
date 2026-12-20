@@ -283,6 +283,38 @@ def test_sampling_from_results_files_writes_sheets_without_verdicts(tmp_path):
     assert [sheet.count("## Answer ") for sheet in sheets] == [3, 3]
 
 
+def test_the_command_line_runs_every_step_and_a_rerun_prints_the_same_without_a_call(tmp_path, monkeypatch, capsys):
+    from exhibit.__main__ import main
+
+    client = FakeClient()
+    monkeypatch.setattr(answers, "load_client", lambda: client)
+    data = ["--corpus", str(FIXTURES / "corpus"), "--golden-set", str(FIXTURES / "golden_set.jsonl")]
+    cache = ["--answers-cache", str(tmp_path / "responses.jsonl")]
+
+    def run(name):
+        main(["answers", "run", "--run", name, *data, "--chunk-size", "200", *cache, "--out", str(tmp_path / f"{name}.json")])
+        return capsys.readouterr().out, (tmp_path / f"{name}.json").read_bytes()
+
+    first = {name: run(name) for name in answers.RUNS}
+    assert "run: none" in first["none"][0] and "faithfulness: 0.0%  relevance: 100.0%  both: 0.0%" in first["none"][0]
+    made = len(client.calls)
+    assert {name: run(name) for name in answers.RUNS} == first and len(client.calls) == made
+
+    main(["answers", "sample", "--results", *(str(tmp_path / f"{name}.json") for name in answers.RUNS), "--n", "8",
+          "--sheets", "2", "--out-dir", str(tmp_path / "validation")])
+    labels = tmp_path / "labels.jsonl"
+    labels.write_text("".join(json.dumps({"n": n, "faithfulness": "pass", "relevance": "pass"}) + "\n" for n in range(1, 9)))
+    capsys.readouterr()
+    main(["answers", "validate", "--sample", str(tmp_path / "validation" / "sample.json"), "--labels", str(labels),
+          "--labeller", "claude-opus-5-5", *cache])
+    printed = capsys.readouterr().out
+    assert "against labels by claude-opus-5-5 (a model) on 8 answers" in printed
+    assert "faithfulness: true-positive rate 50.0% (4 of 8 labelled pass), true-negative rate n/a" in printed
+
+    with pytest.raises(SystemExit, match="preflight failed"):  # the fake judges pass an answer to another query
+        main(["answers", "preflight", *data, "--limit", "2", *cache])
+
+
 def test_a_paid_step_without_the_sdk_says_how_to_install_it(monkeypatch):
     monkeypatch.setitem(sys.modules, "anthropic", None)  # what an install without the extra looks like
     with pytest.raises(RuntimeError, match="uv sync --extra answers"):

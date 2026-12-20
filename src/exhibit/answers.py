@@ -489,13 +489,13 @@ def _configs(args):
 def run_answers(args):
     """`exhibit answers run`: one of the four runs. Writes the results file and prints the aggregates."""
     golden_set, corpus = _inputs(args)
-    passages = run_passages(args.run, _configs(args).get(args.run), golden_set, corpus, cache_dir=args.cache_dir)
+    passages = run_passages(args.which, _configs(args).get(args.which), golden_set, corpus, cache_dir=args.cache_dir)
     cache = Cache(args.answers_cache)
-    result = grade_answers(args.run, golden_set, passages, load_client(), cache)
+    result = grade_answers(args.which, golden_set, passages, load_client(), cache)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
     aggregates = result["aggregates"]
-    print(f"run: {args.run}  generator: {GENERATOR}  judge: {JUDGE}")
+    print(f"run: {args.which}  generator: {GENERATOR}  judge: {JUDGE}")
     print(f"items: {aggregates['items']}  judged: {aggregates['judged']}"
           f"  generator stopped: {aggregates['generator_stopped']}  errors: {aggregates['errors']}")
     print("  ".join(f"{key}: {_percent(aggregates[key])}" for key in (*CRITERIA, "both")))
@@ -589,7 +589,7 @@ def add_arguments(subcommands, models, rerankers, retrieval_methods):
         command.add_argument("--answers-cache", required=True, help="file of cached generator and judge responses")
 
     run = step("run", run_answers, "generate and judge answers for one of the four runs (paid on first run)")
-    run.add_argument("--run", choices=RUNS, required=True,
+    run.add_argument("--run", choices=RUNS, required=True, dest="which",  # `run` holds the step's function
                      help="keyword baseline, the config given by the flags, gold spans handed over, or no context")
     run.add_argument("--out", required=True, help="results file to write")
     config(run)
