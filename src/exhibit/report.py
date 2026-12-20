@@ -5,7 +5,7 @@ from pathlib import Path
 from statistics import quantiles
 
 from exhibit.dense import load_embedder
-from exhibit.evaluate import BUDGET, METRICS, Config, evaluate, load_corpus, load_golden_set, manifest_hash
+from exhibit.evaluate import BUDGET, DEPTH, METRICS, Config, evaluate, load_corpus, load_golden_set, manifest_hash
 
 RESAMPLES = 10_000
 SEED = 0
@@ -34,14 +34,16 @@ def paired_comparison(before, after, metric="recall@10", resamples=RESAMPLES, se
     ids = [query["id"] for query in before["queries"]]
     if ids != [query["id"] for query in after["queries"]]:
         raise ValueError("the two results are not over the same queries, so they cannot be paired")
+    if any(query[metric] not in (0, 1) for result in (before, after) for query in result["queries"]):
+        raise ValueError(f"{metric} is not 1 or 0 for every query, so queries cannot be counted as gained or lost")
     changes = [int(new[metric] - old[metric]) for old, new in zip(before["queries"], after["queries"])]
     rng = random.Random(seed)
     totals = [sum(rng.choices(changes, k=len(ids))) for _ in range(resamples)]
     cuts = quantiles(totals, n=40, method="inclusive")  # the first and last of 39 cuts are 2.5% and 97.5%
     low, high = cuts[0] / len(ids), cuts[-1] / len(ids)
     return {
-        "gained": [id for id, change in zip(ids, changes) if change > 0],
-        "lost": [id for id, change in zip(ids, changes) if change < 0],
+        "gained": [query_id for query_id, change in zip(ids, changes) if change > 0],
+        "lost": [query_id for query_id, change in zip(ids, changes) if change < 0],
         "difference": sum(changes) / len(ids),
         "interval": (low, high),
         "reading": WITHIN_NOISE if low <= 0 <= high else OUTSIDE_NOISE,
@@ -144,9 +146,10 @@ def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedde
         rows.append([name, f"{timing['median_query_seconds'] * 1000:.1f} ms", build])
     parts += [
         "## Timing",
-        "Measured on the machine that wrote this file, so the rows of this table are the only lines of the file "
-        "that change from one run to the next. Latency is the median over the tuning queries of one search "
-        "(for a dense config that includes embedding the query), not counting the index build.",
+        "Measured on the machine that wrote this file. On the same machine, the rows of this table are the only "
+        "lines of the file that change from one run to the next. Latency is the median over the tuning queries of "
+        f"one search for the top {DEPTH} chunks, which is what filling the budget needs (for a dense config it "
+        "includes embedding the query), not counting the index build.",
         _table(["Config", "Median query latency", "Index build time"], rows),
     ]
     return "\n\n".join(parts) + "\n"

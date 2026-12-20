@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from exhibit.evaluate import Config, load_corpus, load_golden_set
@@ -59,6 +60,12 @@ def test_results_over_different_queries_cannot_be_paired():
         paired_comparison(result("x."), result("x.."))
 
 
+def test_a_metric_that_is_not_hit_or_miss_cannot_be_compared():
+    half = {"queries": [{"id": "a", "mrr@10": 0.5}]}
+    with pytest.raises(ValueError, match="mrr@10"):
+        paired_comparison(half, half, metric="mrr@10")
+
+
 def test_the_comparison_can_be_made_on_recall_within_the_budget():
     before = {"queries": [{"id": "a", "recall@10": 1.0, "recall@budget": 0.0}]}
     after = {"queries": [{"id": "a", "recall@10": 1.0, "recall@budget": 1.0}]}
@@ -67,10 +74,10 @@ def test_the_comparison_can_be_made_on_recall_within_the_budget():
     assert paired_comparison(before, after, metric="recall@budget")["gained"] == ["a"]
 
 
-def write_report(tmp_path):
+def write_report(tmp_path, versions=(7,)):
     golden_set = load_golden_set(FIXTURES / "golden_set.jsonl")
-    for item in golden_set:
-        item["version"] = 7
+    for number, item in enumerate(golden_set):
+        item["version"] = versions[number % len(versions)]
         item["split"] = "held-out" if item["id"] == "balloon-warrant" else "tuning"
     ladder = [
         ("keyword", Config(200, "keyword"), None),
@@ -118,3 +125,17 @@ def test_a_second_run_changes_nothing_above_the_timing_section(tmp_path):
     assert "## Timing" not in timing  # it is the last section
     assert "| null run | 0.0 ms | no index |" in timing
     assert "(built in this run)" in timing and "(recorded when the embeddings were built and cached)" in timing
+
+
+def test_embeddings_cached_before_build_times_were_stored_are_reported_as_cached(tmp_path):
+    write_report(tmp_path)
+    (cache,) = tmp_path.glob("*.npz")
+    with np.load(cache) as cached:
+        np.savez(cache, vectors=cached["vectors"], over_limit=cached["over_limit"])
+
+    assert "| dense, fake | 0.0 ms | cached; the build time was not recorded |" in write_report(tmp_path)
+
+
+def test_a_golden_set_of_mixed_versions_is_rejected(tmp_path):
+    with pytest.raises(ValueError, match="more than one version"):
+        write_report(tmp_path, versions=(1, 2))
