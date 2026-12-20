@@ -128,6 +128,13 @@ Rule, fixed before the held-out split is scored: take the highest tuning recall 
 - Estimate (input counted as characters / 3, output assumed): held-out split $4.67 ($7.01 with a 1.5 margin), tuning $6.40 ($9.60), all 112 $10.27 ($15.40). The first paid step is `preflight` (27 calls, a few cents), which measures real token use.
 - Stage 2 needs: the owner's yes on the amount (asked 2026-12-20, recommended the held-out split, up to $7; **no answer yet**), an Anthropic API key (none is set), the recommended config above, and `git merge origin/main` on the branch.
 
+### Running now (2026-12-20)
+
+- Ticket 09 (recommendation write-up, held-out table, gate on the recommended config or the written fallback, the red pull request): workspace "Exhibit 09" (`25a7dca6-b231-4475-bf2a-cb9b34584747`), branch `ticket-09-final-results`.
+- Ticket 10 (error analysis of the recommended config on tuning), started in parallel because the recommended config is already fixed: workspace "Exhibit 10" (`bd66e0d7-40fe-476f-aaf9-d7b9ca605c20`), branch `ticket-10-error-analysis`.
+- Ticket 11 stage 2 waits (see above), workspace "Exhibit 11" (`037c85c1-877c-476d-beb1-6311ae357907`). Ticket 12 (README) waits on 10 and 11.
+- Prompts are in `.scratch/prompts/` on the main checkout (git-ignored).
+
 ## How to work
 
 The build is run from Paradev. The repo is the Paradev project `exhibit` (project id `4b5a664b-6579-464c-9216-41ae16263c7b`).
