@@ -30,3 +30,5 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["gate: the gate on the real corpus; select it with `-m gate` and set EXHIBIT_CORPUS"]
+addopts = "-m 'not gate'"

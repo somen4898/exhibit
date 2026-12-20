@@ -4,7 +4,7 @@ Design is finished and approved (2026-12-19). The build is under way, one ticket
 
 ## Where things are
 
-- **Spec:** GitHub issue #1 on `somen4898/exhibit` (private). Approved by the user.
+- **Spec:** GitHub issue #1 on `somen4898/exhibit`. Approved by the user. The repo was made public on 2026-12-20 at the owner's instruction, so Actions minutes are free and branch protection is available.
 - **Tickets:** issues #2 to #13, titled `01:` to `12:`, sub-issues of #1 with native blocked-by links. Closed tickets are listed under "What is built".
 - **Vocabulary:** `GLOSSARY.md`. Use its terms in code, tests and issues.
 - **Decisions:** `docs/adr/` (0001 corpus choice, 0002 how the golden set is built).
@@ -50,6 +50,16 @@ Design is finished and approved (2026-12-19). The build is under way, one ticket
 - `golden/review.jsonl` cannot be regenerated from git (it needs the session's drafts and decisions); the manifest needs the shared data directory.
 - Owner spot check: `docs/spot-check-20.md` (20 seeded items). The owner said on 2026-12-20 they will do it. Until the agreement rate is recorded here, nothing may say it was done.
 
+**Ticket 04 (#5, PR #17, merged 2026-12-20): baseline, gate and CI.** 64 tests plus the gate test.
+
+- `exhibit.gate.compare(baseline, current) -> {passed, message, flipped}`. Hits are compared as exact fractions; a drop of exactly 0.01 passes. A different golden set version, corpus manifest hash or set of golden item ids fails with its own "cannot be compared" message. A flipped query is one that went from hit to miss or back; each is listed with category and old and new rank.
+- `golden/gate_config.json` is the gate config, one record: `{"chunk_size": 1000, "retrieval": "keyword"}`. Ticket 09 changes it there.
+- `uv run exhibit baseline --corpus <data>/opinions` is the only thing that writes `golden/baseline.json` (golden set version, corpus manifest hash, config, aggregates, per-query id, category, metrics and `rank` of the first relevant chunk). Byte-identical across runs. Baseline on golden set v1: recall@10 0.2667, MRR@10 0.1204, nDCG@10 0.1545 over 120 queries.
+- Gate test: `EXHIBIT_CORPUS=<data>/opinions uv run pytest -m gate` (about 8 s). Plain `uv run pytest` deselects it. With the corpus missing it fails, it does not skip.
+- `.github/workflows/gate.yml`: on pull requests and pushes to main; job `tests-and-gate` (uv sync, tests, restore `data/opinions` from the Actions cache keyed on the manifest's hash, `exhibit fetch --manifest`, gate), then job `gate`, which always runs and fails unless the first succeeded. Measured on a hosted runner: cache miss 6 min 2 s (5 min 16 s of it fetching 1,000 files), cache hit 55 s, gate step 8 to 13 s. The keyword index is rebuilt every run, not cached.
+- Branch protection on `main` (set by the orchestrator, 2026-12-20): the `gate` check is required; admins are not enforced, so the orchestrator can still push HANDOFF, glossary and ADR edits. A pull request that changes the golden set must refresh the baseline with `exhibit baseline` in the same pull request or the gate fails, by design.
+- Observation, cause not established: keyword recall@10 moves a lot with chunk size on v1 (0.1250 at 500, 0.2667 at 1000, 0.6917 at 4000). Gold spans are short (median 129 characters), so this is probably larger chunks carrying more context words for paraphrased queries, the effect the fixed 10,000-character budget in ticket 07 exists to control. Tickets 07 and 09 must report it, not explain it away.
+
 ## How to work
 
 The build is run from Paradev. The repo is the Paradev project `exhibit` (project id `4b5a664b-6579-464c-9216-41ae16263c7b`).
@@ -66,6 +76,6 @@ The build is run from Paradev. The repo is the Paradev project `exhibit` (projec
 - The user decided the golden set is model-reviewed, not human-reviewed (ADR-0002, amended). Tickets 03, 08, 10 and 11 say they need the human reviewer; they don't. A model reviewer does that work in a separate pass, and its model id is recorded. Never write "human-reviewed" anywhere. Offer the user an optional spot check of 20 random items in ticket 03.
 - Ticket 11 spends money (about $6 estimated). Show the measured cost and get a yes first.
 - The triage labels were deliberately not created, so tickets carry no `ready-for-agent` label.
-- The repo stays private until the README and results are in place; the user decides when to flip it.
+- The repo is public (owner's decision, 2026-12-20), before the README and results are finished. The README must not overclaim in the meantime.
 - The Find Case Law site asks AI agents not to fetch from it. Not needed for this project; don't.
 - Unmeasured risk: how long the gate takes on a GitHub hosted runner. Ticket 04 records it; ticket 09 decides the fallback if it is too slow.

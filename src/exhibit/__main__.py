@@ -4,6 +4,7 @@ from pathlib import Path
 from exhibit.dense import MODELS, load_embedder
 from exhibit.evaluate import METRICS, RETRIEVAL_METHODS, Config, evaluate, load_corpus, load_golden_set
 from exhibit.fetch import run_fetch
+from exhibit.gate import run_baseline
 from exhibit.golden import (
     run_corpus_manifest, run_golden_set, run_overlap, run_record_review, run_review_sheet, run_spot_check,
 )
@@ -48,6 +49,14 @@ def main(argv=None):
     evaluate_command.add_argument("--cache-dir", default="data/index", help="where chunk embeddings are kept")
     evaluate_command.add_argument("--split", choices=("tuning", "held-out"), help="score only this split")
     evaluate_command.set_defaults(run=run_evaluate)
+
+    baseline_command = subcommands.add_parser("baseline", help="evaluate the gate config and write the baseline")
+    baseline_command.add_argument("--corpus", required=True, help="directory of <opinion id>.txt files")
+    baseline_command.add_argument("--manifest", default="golden/corpus_manifest.json")
+    baseline_command.add_argument("--golden-set", default="golden/golden_set.jsonl")
+    baseline_command.add_argument("--config", default="golden/gate_config.json", help="the gate config")
+    baseline_command.add_argument("--out", default="golden/baseline.json")
+    baseline_command.set_defaults(run=run_baseline)
 
     fetch_command = subcommands.add_parser("fetch", help="download opinions and verify them against a manifest")
     fetch_command.add_argument("--data-dir", type=Path, default=Path("data"), help="where downloads are kept")
