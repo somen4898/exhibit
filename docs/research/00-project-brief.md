@@ -1,10 +1,10 @@
 # Project brief: legal retrieval eval harness
 
-Working name until renamed: `legal-retrieval-eval`. Original name in the source was "Groundtruth"; the user wants a new one (see Naming below).
+Working name until renamed: `legal-retrieval-eval` (see Naming below).
 
-Source: project 04 of Bashiri Smith's (baswe.ai) "Six projects that prove you can do the job" build guide, shown in an Instagram reel (2026-12-07) and a LinkedIn post (2026-11-20). Purpose for us: a portfolio project.
+Purpose: a portfolio project.
 
-## The original spec (paraphrased from the card)
+## The brief
 
 - **Skill:** retrieval evaluation. **Level:** foundational. **Effort:** one weekend.
 - **Use case:** a 60-attorney firm has a research assistant over 20 years of case files and filings. Every week someone changes chunk size, swaps the embedding model or adds a reranker, and nobody can say whether last month's version was better. A missed precedent is a malpractice conversation, so opinion is not evidence.
@@ -22,8 +22,6 @@ Source: project 04 of Bashiri Smith's (baswe.ai) "Six projects that prove you ca
   4. A short error analysis naming the five queries that still fail, and why.
 - **What it signals:** you separate retrieval failure from generation failure. Most teams can't, which is why their systems plateau at demo quality.
 - **The trap:** eyeballing five queries, feeling good, shipping. That's a demo, and an interviewer can tell in one question.
-
-The guide's own advice: start here, because this project makes every other project in the series measurable.
 
 ## Constraints from the user
 
