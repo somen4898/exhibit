@@ -1,0 +1,120 @@
+"""The paired comparison on hand-made result sets, and the ladder report on the fixture corpus."""
+
+from pathlib import Path
+
+import pytest
+
+from exhibit.evaluate import Config, load_corpus, load_golden_set
+from exhibit.report import OUTSIDE_NOISE, WITHIN_NOISE, ladder_report, paired_comparison
+from test_dense import WordEmbedder
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def result(hits):
+    """A hand-made evaluate result: query q0, q1, ... with recall@10 of 1 where `hits` has an x."""
+    return {"queries": [{"id": f"q{i}", "recall@10": float(hit == "x")} for i, hit in enumerate(hits)]}
+
+
+def test_a_step_that_only_gains_queries_has_an_interval_above_zero():
+    before = result("xx......")
+    after = result("xxxxxxxx")
+
+    step = paired_comparison(before, after)
+
+    assert step["gained"] == ["q2", "q3", "q4", "q5", "q6", "q7"]
+    assert step["lost"] == []
+    assert step["difference"] == 0.75
+    # No query was lost, so no resample can fall below zero, and one with no gained query is 1 in 4 ** 8.
+    low, high = step["interval"]
+    assert 0 < low <= 0.75 <= high <= 1
+    assert step["reading"] == OUTSIDE_NOISE
+
+    reverse = paired_comparison(after, before)
+    assert (reverse["gained"], len(reverse["lost"]), reverse["difference"]) == ([], 6, -0.75)
+    assert reverse["interval"] == (-high, -low)
+    assert reverse["reading"] == OUTSIDE_NOISE
+
+
+def test_a_step_that_gains_as_many_queries_as_it_loses_is_within_noise():
+    step = paired_comparison(result("xx......"), result("..xx...."))
+
+    assert (step["gained"], step["lost"]) == (["q2", "q3"], ["q0", "q1"])
+    assert step["difference"] == 0
+    low, high = step["interval"]
+    assert low < 0 < high
+    assert step["reading"] == WITHIN_NOISE == "within noise: the interval includes zero"
+
+
+def test_the_interval_is_the_same_on_every_run_and_moves_with_the_seed():
+    before, after = result("xx...x..x..."), result("x.xxx..xx.x.")
+
+    assert paired_comparison(before, after) == paired_comparison(before, after)
+    intervals = {paired_comparison(before, after, resamples=200, seed=seed)["interval"] for seed in range(5)}
+    assert len(intervals) > 1
+
+
+def test_results_over_different_queries_cannot_be_paired():
+    with pytest.raises(ValueError, match="same queries"):
+        paired_comparison(result("x."), result("x.."))
+
+
+def test_the_comparison_can_be_made_on_recall_within_the_budget():
+    before = {"queries": [{"id": "a", "recall@10": 1.0, "recall@budget": 0.0}]}
+    after = {"queries": [{"id": "a", "recall@10": 1.0, "recall@budget": 1.0}]}
+
+    assert paired_comparison(before, after)["gained"] == []
+    assert paired_comparison(before, after, metric="recall@budget")["gained"] == ["a"]
+
+
+def write_report(tmp_path):
+    golden_set = load_golden_set(FIXTURES / "golden_set.jsonl")
+    for item in golden_set:
+        item["version"] = 7
+        item["split"] = "held-out" if item["id"] == "balloon-warrant" else "tuning"
+    ladder = [
+        ("keyword", Config(200, "keyword"), None),
+        ("null run", Config(200, "null"), "keyword"),
+        ("dense, fake", Config(200, "dense", embedding_model="fake"), "keyword"),
+    ]
+    return ladder_report(ladder, golden_set, load_corpus(FIXTURES / "corpus"), "abc123",
+                         load_embedder=lambda model: WordEmbedder(), cache_dir=tmp_path)
+
+
+def rows(report):
+    return [[cell.strip() for cell in line.strip("|").split("|")] for line in report.splitlines() if line.startswith("|")]
+
+
+def test_the_report_scores_only_the_tuning_split_and_says_so(tmp_path):
+    report = write_report(tmp_path)
+
+    assert "the tuning split, 3 of the 4 golden items of golden set v7" in report
+    assert "`abc123`" in report
+    assert "one query is 33.3 points" in report
+    # The tuning queries: deposit-deadline hits at rank 1 (one chunk, 200 characters), late-delivery-damages
+    # at rank 2 (two chunks, 400) and tainted-evidence misses (the last chunk of Marlow v. Quill, 115):
+    # 715 characters over 3 queries. The held-out query is not scored.
+    assert ["keyword", "200", "0.6667", "0.5000", "0.5436", "238", "0.6667"] in rows(report)
+    assert ["Config", "holding (1)", "rule (2)"] in rows(report)
+    assert ["keyword", "1.0000", "0.5000"] in rows(report)
+
+
+def test_every_step_shows_gained_and_lost_queries_and_the_fixed_wording(tmp_path):
+    report = write_report(tmp_path)
+
+    # The null run loses both of keyword's hits. Two of three resampled queries are lost on average,
+    # and a resample with no lost query is 1 in 27, so the interval reaches zero.
+    null_step = [row for row in rows(report) if row[:2] == ["null run", "keyword"]]
+    assert [row[2:5] for row in null_step] == [["0", "2", "-0.6667"]] * 2  # top 10, and within the budget
+    assert null_step[0][6] == WITHIN_NOISE
+    assert "better" not in report and "improve" not in report
+
+
+def test_a_second_run_changes_nothing_above_the_timing_section(tmp_path):
+    first, second = write_report(tmp_path), write_report(tmp_path)
+
+    deterministic, timing = first.split("## Timing")
+    assert second.split("## Timing")[0] == deterministic
+    assert "## Timing" not in timing  # it is the last section
+    assert "| null run | 0.0 ms | no index |" in timing
+    assert "(built in this run)" in timing and "(recorded when the embeddings were built and cached)" in timing
