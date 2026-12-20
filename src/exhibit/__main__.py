@@ -14,7 +14,7 @@ def run_evaluate(args):
     config = Config(chunk_size=args.chunk_size, retrieval=args.retrieval, embedding_model=args.embedding_model)
     golden_set = load_golden_set(args.golden_set)
     if args.split:
-        golden_set = [item for item in golden_set if item["split"] == args.split]
+        golden_set = [item for item in golden_set if item.get("split") == args.split]
     embedder = load_embedder(args.embedding_model, args.device) if args.retrieval == "dense" else None
     result = evaluate(config, golden_set, load_corpus(args.corpus, args.manifest), embedder, args.cache_dir)
     print("config:", " ".join(f"{key}={value}" for key, value in result["config"].items()))

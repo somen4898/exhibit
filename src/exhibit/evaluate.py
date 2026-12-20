@@ -6,6 +6,7 @@ from pathlib import Path
 from statistics import fmean
 from typing import NamedTuple
 
+from exhibit.dense import dense_search, load_embedder
 from exhibit.keyword import keyword_search
 
 K = 10
@@ -115,8 +116,6 @@ def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index"):
             bm25 = keyword_search([chunk.text for chunk in chunks])
             search = lambda item: [chunks[i] for i in bm25(item["query"], K)]
         elif config.retrieval == "dense":
-            from exhibit.dense import dense_search, load_embedder  # NumPy only; the model library loads on use
-
             embedder = embedder or load_embedder(config.embedding_model)
             nearest, dense_report = dense_search(config, corpus, chunks, embedder, cache_dir)
             search = lambda item: [chunks[i] for i in nearest(item["query"], K)]
