@@ -1,0 +1,977 @@
+{
+ "golden_set_version": 1,
+ "corpus_manifest_hash": "2ca28a8dc3f194a9aca17d309edd8317f671a85758d2664261a63c17bfecbd90",
+ "config": {
+  "chunk_size": 1000,
+  "retrieval": "keyword",
+  "chunk_overlap": 0.15
+ },
+ "aggregates": {
+  "queries": 120,
+  "recall@10": 0.26666666666666666,
+  "mrr@10": 0.12039351851851852,
+  "ndcg@10": 0.15448405866462403
+ },
+ "queries": [
+  {
+   "id": "q-4340165",
+   "category": "sentencing-postconviction",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340230",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340248",
+   "category": "labor-employment",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340311",
+   "category": "labor-employment",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340327",
+   "category": "commercial",
+   "recall@10": 1.0,
+   "mrr@10": 0.16666666666666666,
+   "ndcg@10": 0.3562071871080222,
+   "rank": 6
+  },
+  {
+   "id": "q-4340418",
+   "category": "constitutional",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340435",
+   "category": "constitutional",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340450",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340497",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340529",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340578",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340656",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340798",
+   "category": "regulatory",
+   "recall@10": 1.0,
+   "mrr@10": 1.0,
+   "ndcg@10": 1.0,
+   "rank": 1
+  },
+  {
+   "id": "q-4340844",
+   "category": "sentencing-postconviction",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340862",
+   "category": "regulatory",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340888",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340954",
+   "category": "civil-procedure",
+   "recall@10": 1.0,
+   "mrr@10": 0.125,
+   "ndcg@10": 0.31546487678572877,
+   "rank": 8
+  },
+  {
+   "id": "q-4340965",
+   "category": "labor-employment",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340981",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4340997",
+   "category": "constitutional",
+   "recall@10": 1.0,
+   "mrr@10": 0.2,
+   "ndcg@10": 0.38685280723454163,
+   "rank": 5
+  },
+  {
+   "id": "q-4341066",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4341083",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4341130",
+   "category": "constitutional",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4341210",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4341227",
+   "category": "sentencing-postconviction",
+   "recall@10": 1.0,
+   "mrr@10": 1.0,
+   "ndcg@10": 1.0,
+   "rank": 1
+  },
+  {
+   "id": "q-4341264",
+   "category": "commercial",
+   "recall@10": 1.0,
+   "mrr@10": 0.16666666666666666,
+   "ndcg@10": 0.3562071871080222,
+   "rank": 6
+  },
+  {
+   "id": "q-4341281",
+   "category": "sentencing-postconviction",
+   "recall@10": 1.0,
+   "mrr@10": 0.3333333333333333,
+   "ndcg@10": 0.5,
+   "rank": 3
+  },
+  {
+   "id": "q-4341324",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4341388",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4341464",
+   "category": "commercial",
+   "recall@10": 1.0,
+   "mrr@10": 0.125,
+   "ndcg@10": 0.31546487678572877,
+   "rank": 8
+  },
+  {
+   "id": "q-4341713",
+   "category": "commercial",
+   "recall@10": 1.0,
+   "mrr@10": 0.2,
+   "ndcg@10": 0.38685280723454163,
+   "rank": 5
+  },
+  {
+   "id": "q-4341728",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4341744",
+   "category": "commercial",
+   "recall@10": 1.0,
+   "mrr@10": 1.0,
+   "ndcg@10": 1.0,
+   "rank": 1
+  },
+  {
+   "id": "q-4341777",
+   "category": "criminal",
+   "recall@10": 1.0,
+   "mrr@10": 0.1111111111111111,
+   "ndcg@10": 0.3010299956639812,
+   "rank": 9
+  },
+  {
+   "id": "q-4341792",
+   "category": "sentencing-postconviction",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4341807",
+   "category": "civil-procedure",
+   "recall@10": 1.0,
+   "mrr@10": 0.1,
+   "ndcg@10": 0.2890648263178879,
+   "rank": 10
+  },
+  {
+   "id": "q-4341823",
+   "category": "criminal",
+   "recall@10": 1.0,
+   "mrr@10": 0.2,
+   "ndcg@10": 0.38685280723454163,
+   "rank": 5
+  },
+  {
+   "id": "q-4341952",
+   "category": "regulatory",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4341968",
+   "category": "constitutional",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4342018",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4342113",
+   "category": "regulatory",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4342162",
+   "category": "constitutional",
+   "recall@10": 1.0,
+   "mrr@10": 0.1111111111111111,
+   "ndcg@10": 0.3010299956639812,
+   "rank": 9
+  },
+  {
+   "id": "q-4342225",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4342289",
+   "category": "regulatory",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4342317",
+   "category": "constitutional",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4342334",
+   "category": "labor-employment",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4342379",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4342615",
+   "category": "regulatory",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4345377",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4345423",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4345434",
+   "category": "regulatory",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4345473",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4345528",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4345614",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4345671",
+   "category": "labor-employment",
+   "recall@10": 1.0,
+   "mrr@10": 0.25,
+   "ndcg@10": 0.43067655807339306,
+   "rank": 4
+  },
+  {
+   "id": "q-4345693",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4345986",
+   "category": "regulatory",
+   "recall@10": 1.0,
+   "mrr@10": 1.0,
+   "ndcg@10": 1.0,
+   "rank": 1
+  },
+  {
+   "id": "q-4346095",
+   "category": "criminal",
+   "recall@10": 1.0,
+   "mrr@10": 0.3333333333333333,
+   "ndcg@10": 0.5,
+   "rank": 3
+  },
+  {
+   "id": "q-4346130",
+   "category": "sentencing-postconviction",
+   "recall@10": 1.0,
+   "mrr@10": 0.3333333333333333,
+   "ndcg@10": 0.5,
+   "rank": 3
+  },
+  {
+   "id": "q-4346144",
+   "category": "regulatory",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346160",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346232",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346266",
+   "category": "regulatory",
+   "recall@10": 1.0,
+   "mrr@10": 0.25,
+   "ndcg@10": 0.43067655807339306,
+   "rank": 4
+  },
+  {
+   "id": "q-4346283",
+   "category": "civil-procedure",
+   "recall@10": 1.0,
+   "mrr@10": 1.0,
+   "ndcg@10": 1.0,
+   "rank": 1
+  },
+  {
+   "id": "q-4346328",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346372",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346468",
+   "category": "sentencing-postconviction",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346504",
+   "category": "labor-employment",
+   "recall@10": 1.0,
+   "mrr@10": 0.2,
+   "ndcg@10": 0.38685280723454163,
+   "rank": 5
+  },
+  {
+   "id": "q-4346544",
+   "category": "commercial",
+   "recall@10": 1.0,
+   "mrr@10": 1.0,
+   "ndcg@10": 1.0,
+   "rank": 1
+  },
+  {
+   "id": "q-4346600",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346641",
+   "category": "sentencing-postconviction",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346702",
+   "category": "sentencing-postconviction",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346717",
+   "category": "constitutional",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346732",
+   "category": "regulatory",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346798",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346837",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346915",
+   "category": "regulatory",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4346987",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4347021",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4347070",
+   "category": "labor-employment",
+   "recall@10": 1.0,
+   "mrr@10": 0.25,
+   "ndcg@10": 0.43067655807339306,
+   "rank": 4
+  },
+  {
+   "id": "q-4347153",
+   "category": "sentencing-postconviction",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4347195",
+   "category": "regulatory",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4347327",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4347345",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4347363",
+   "category": "criminal",
+   "recall@10": 1.0,
+   "mrr@10": 0.2,
+   "ndcg@10": 0.38685280723454163,
+   "rank": 5
+  },
+  {
+   "id": "q-4347378",
+   "category": "sentencing-postconviction",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4347434",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4347492",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-4347548",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6054922",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6054934",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055091",
+   "category": "commercial",
+   "recall@10": 1.0,
+   "mrr@10": 0.5,
+   "ndcg@10": 0.6309297535714575,
+   "rank": 2
+  },
+  {
+   "id": "q-6055132",
+   "category": "commercial",
+   "recall@10": 1.0,
+   "mrr@10": 0.3333333333333333,
+   "ndcg@10": 0.5,
+   "rank": 3
+  },
+  {
+   "id": "q-6055156",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055157",
+   "category": "regulatory",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055169",
+   "category": "criminal",
+   "recall@10": 1.0,
+   "mrr@10": 0.5,
+   "ndcg@10": 0.6309297535714575,
+   "rank": 2
+  },
+  {
+   "id": "q-6055172",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055200",
+   "category": "constitutional",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055205",
+   "category": "labor-employment",
+   "recall@10": 1.0,
+   "mrr@10": 1.0,
+   "ndcg@10": 1.0,
+   "rank": 1
+  },
+  {
+   "id": "q-6055222",
+   "category": "constitutional",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055235",
+   "category": "sentencing-postconviction",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055256",
+   "category": "sentencing-postconviction",
+   "recall@10": 1.0,
+   "mrr@10": 0.3333333333333333,
+   "ndcg@10": 0.5,
+   "rank": 3
+  },
+  {
+   "id": "q-6055281",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055309",
+   "category": "constitutional",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055323",
+   "category": "labor-employment",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055376",
+   "category": "sentencing-postconviction",
+   "recall@10": 1.0,
+   "mrr@10": 0.125,
+   "ndcg@10": 0.31546487678572877,
+   "rank": 8
+  },
+  {
+   "id": "q-6055389",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055403",
+   "category": "regulatory",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055448",
+   "category": "constitutional",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055473",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055485",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055529",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055570",
+   "category": "labor-employment",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055613",
+   "category": "labor-employment",
+   "recall@10": 1.0,
+   "mrr@10": 1.0,
+   "ndcg@10": 1.0,
+   "rank": 1
+  },
+  {
+   "id": "q-6055627",
+   "category": "labor-employment",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055740",
+   "category": "commercial",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055765",
+   "category": "civil-procedure",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055879",
+   "category": "sentencing-postconviction",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055927",
+   "category": "criminal",
+   "recall@10": 0.0,
+   "mrr@10": 0.0,
+   "ndcg@10": 0.0,
+   "rank": null
+  },
+  {
+   "id": "q-6055938",
+   "category": "labor-employment",
+   "recall@10": 1.0,
+   "mrr@10": 1.0,
+   "ndcg@10": 1.0,
+   "rank": 1
+  }
+ ]
+}
