@@ -106,6 +106,12 @@ Design is finished and approved (2026-12-19). The build is under way, one ticket
 - For ticket 09: at chunk size 2000, 78.6% of reranker pairs are over its 512-token limit and get truncated; 2000 leads the top 10 view only because it returns twice the text.
 - Caches added in `<data>/index`: FLP embeddings `3be4b83830d1df99` (500) and `437768cdce6df0c6` (2000); reranker scores for dense FLP at 500 and 2000; `rerank-e37da7c4effab6db.seconds.json` keeps first-run scoring times.
 
+### Running now (2026-12-20)
+
+- Ticket 08 (hole filling, golden set v3, blind re-label): workspace "Exhibit 08", branch `ticket-08-hole-filling`. The new set is version 3, because version 2 was taken by the stricter reviews.
+- Ticket 11, stage 1 only (answer grading built and tested offline, plus the measured cost estimate; no API call): workspace "Exhibit 11", branch `ticket-11-answer-grading`, draft pull request with "Refs #12". Stage 2 (the paid runs) needs the owner's yes, an Anthropic API key (none is set in this environment) and ticket 09's recommended config.
+- Prompts are in `.scratch/prompts/` on the main checkout (git-ignored).
+
 ## How to work
 
 The build is run from Paradev. The repo is the Paradev project `exhibit` (project id `4b5a664b-6579-464c-9216-41ae16263c7b`).
