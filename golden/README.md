@@ -1,6 +1,6 @@
 # The golden set, its three reviews and hole filling
 
-All three reviews, hole filling, its confirmation pass and the blind re-label are by a model. No person has checked the items.
+All three reviews, hole filling, its confirmation pass and the blind re-label are by a model. No person has reviewed the items. The repo owner's spot check of 20 items is recorded in the top-level README and is not a review.
 
 | File | What it is |
 | --- | --- |

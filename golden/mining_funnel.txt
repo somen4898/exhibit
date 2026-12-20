@@ -1,0 +1,25 @@
+F.3d volumes 800 to 803, federal courts of appeals
+citing opinions: 437
+candidates: 5155
+located: 2148
+on page: 1892
+clean: 1457
+citing opinions with a clean candidate: 344
+sampled: 200
+
+court        citing opinions  with a clean candidate  sampled
+10th Cir.                 18                      15        6
+11th Cir.                 39                      33       15
+1st Cir.                  28                      20        9
+2d Cir.                   29                      24       12
+3d Cir.                   28                      25       19
+4th Cir.                   6                       6        5
+5th Cir.                  39                      24       11
+6th Cir.                  43                      38       24
+7th Cir.                  65                      49       31
+8th Cir.                  37                      29       17
+9th Cir.                  65                      52       34
+D.C. Cir.                 17                      14        8
+Fed. Cir.                 23                      15        9
+
+wrote 200 candidates to golden/candidates.jsonl

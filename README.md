@@ -1,199 +1,257 @@
 # Exhibit
 
-A retrieval evaluation harness for a legal research assistant: a golden set, retrieval metrics, and a gate that fails a pull request when recall@10 regresses.
+Exhibit is a retrieval evaluation harness for a legal research assistant. It answers one question: when the search behind the assistant changes, does it still find the passage that answers a lawyer's question?
 
-## Setup
+It has three parts: a golden set of queries with the passages that answer them, retrieval metrics scored against it, and a CI gate that fails a pull request when recall@10 regresses. It does not include the assistant. It scores search configs (a chunk size, keyword, dense or hybrid retrieval, an optional reranker) over a fixed corpus of US court opinions.
 
-Needs [uv](https://docs.astral.sh/uv/), which installs Python 3.13 itself.
+<!-- numbers: docs/results/held-out-ladder.md, golden/README.md -->
+In short:
+
+- **The golden set** is 112 golden items mined from real citations: where one opinion quotes another word for word, the quoted passage is the answer. It is reviewed by a model, not by a person.
+- **The result:** on the 46 held-out queries the recommended config (dense retrieval, a reranker, chunk size 1000) has recall@10 0.6522, with a 95% interval of [0.5000, 0.7826]. Keyword search has 0.1957. The intervals are wide and the numbers are lower bounds; see [Limitations](#limitations).
+- **The gate** is a required check on every pull request. [One pull request](https://github.com/somen4898/exhibit/pull/26) is left open to show it failing.
+- **Answer grading** was built and never run. There is no answer-quality number.
+<!-- /numbers -->
+
+## Architecture
+
+<!-- numbers: golden/README.md, golden/mining_funnel.txt, docs/results/held-out-ladder.md -->
+```mermaid
+flowchart TD
+    CAP["Caselaw Access Project<br/>static.case.law"] -->|"exhibit fetch, checksums verified"| OPS["Opinions"]
+    OPS -->|"exhibit mine: verbatim quotes with pin cites"| CAND["200 candidates"]
+    CAND -->|"queries drafted by a model, three model reviews,<br/>hole filling on the tuning split"| GS["Golden set v3<br/>112 golden items: 66 tuning, 46 held-out"]
+    OPS -->|"cited opinions plus distractors"| CORPUS["Corpus<br/>1,000 opinions, fixed by a manifest"]
+    CORPUS --> CHUNK
+    subgraph CONFIG["Config"]
+        CHUNK["Chunks<br/>size 500, 1000 or 2000"] --> RETRIEVAL["Retrieval<br/>keyword, dense or hybrid"]
+        RETRIEVAL --> RERANK["Reranker<br/>optional, re-sorts the top 50"]
+    end
+    RERANK -->|"ranked chunks per query"| SCORE["Scoring<br/>recall@10, MRR@10, nDCG@10,<br/>recall within 10,000 characters"]
+    GS --> SCORE
+    SCORE --> REPORT["Comparison report<br/>the ladder of configs, bootstrap intervals"]
+    SCORE --> ERRORS["Error analysis<br/>one cause per failure"]
+    SCORE --> BASELINE["Baseline<br/>committed scores"]
+    BASELINE --> GATE["Gate<br/>required CI check on keyword search,<br/>local check on the recommended config"]
+    RERANK -.->|"retrieved chunks"| ANSWERS["Answer grading<br/>generator and judge<br/>built, never run"]
+```
+<!-- /numbers -->
+
+- **Corpus** (`src/exhibit/fetch.py`): opinions from the [Caselaw Access Project](https://case.law), downloaded one at a time and checked against the sha256 in `golden/corpus_manifest.json`. The hash of that file identifies the corpus in every result.
+- **Golden set** (`mining.py`, `golden.py`, `holes.py`): each golden item is a query, a category (one of seven areas of law) and one or more gold spans, each an opinion id with start and end character positions.
+- **Config** (`evaluate.py`, `keyword.py`, `dense.py`, `rerank.py`): chunks are fixed character windows with 15% overlap. Keyword search is BM25. Dense retrieval is exact cosine similarity in NumPy over cached embeddings, with no vector database. Hybrid is reciprocal rank fusion of the two. Fusion, the metrics and the bootstrap are written by hand.
+- **Scoring** (`evaluate.py`, `report.py`): a chunk is relevant when it holds at least half of the characters of one of the query's gold spans. A query is a hit when a relevant chunk is in its top 10. Gold spans are alternatives, so one is enough.
+- **Gate** (`gate.py`): compares a run with the committed baseline and prints every query that flipped.
+- **Answer grading** (`answers.py`): drawn as built. It has never been run.
+
+Two runs of one config on one machine print the same bytes. Anything timed goes into a report's last table, Timing, which is the only part that changes between runs.
+
+## How the golden set was built
+
+<!-- numbers: golden/mining_funnel.txt, golden/README.md, golden/word_overlap.txt -->
+Nobody wrote the answers. When a court quotes an earlier opinion word for word and gives the page (a pin cite), it has marked a passage that answers a legal question. Exhibit mines those.
+
+1. **Mining.** `exhibit mine` read the 437 courts of appeals opinions in F.3d volumes 800 to 803 and found 5,155 candidates: a quote followed by a citation with a pin cite. 2,148 were located exactly once in the cited opinion, 1,892 of those on the pin-cited page, and 1,457 were clean (not a quote of a third opinion, not quoted by two citing opinions). 344 citing opinions had a clean candidate, and 200 were sampled with a fixed seed. The citing opinions are never in the corpus.
+2. **Queries drafted by a model.** `claude-fable-5-2` wrote a plain-English query for each candidate from the citing sentence, without reusing the quote's wording. The median share of a query's terms that also appear in its gold span is 0.0572.
+3. **Three model reviews.** `claude-opus-5-5`, in a separate pass, rejected 49 of the 200 and passed 151. That review looked lenient, so the 151 were reviewed again with only the query and the gold span in 200 characters of context. A rule that rejected any gold span that does not make sense read alone rejected 76 of them for being fragments, which is a property of mined quotes and not an error. A third review judged those 76 on the complete sentence around the span and kept 72. Hidden decoys (a query paired with another item's span) were all rejected: 10 of 10, then 8 of 8.
+4. **Version 2.** A seeded 120 of the 151 had been taken as version 1, split into tuning and held-out within each category. The later reviews removed 8 of them: 112 golden items, 66 tuning and 46 held-out.
+5. **Hole filling, on the tuning split only.** A hole is a passage that answers a query and is not recorded as a gold span, so a config that finds it is scored as a miss. For the 55 tuning queries that some config missed, a model read the 1,209 passages the eight configs had retrieved and said 91 answered their query. A confirmation pass on the quoted text alone confirmed 81 of 91, with 20 of 20 hard negative controls rejected. 78 of the confirmed quotes were short enough to add.
+6. **Version 3**, the current set: the same 112 items, with 78 gold spans added to 32 tuning items. The held-out items have their mined gold spans only.
+
+The golden set is model-reviewed throughout ([ADR-0002](docs/adr/0002-golden-set-mined-from-quotes-queries-drafted-by-llm.md)). The drafter and the reviewer are different models of one family. Asked again without seeing its first verdict, the reviewer agreed with itself on 17 of 20 items; that is a model agreeing with itself minutes later, not agreement with a person.
+<!-- /numbers -->
+
+The one check by a person: a spot check of 20 items by the repo owner, a non-lawyer: 20 of 20 agreed. The owner reported this in conversation and did not fill in the sheet ([`docs/spot-check-20.md`](docs/spot-check-20.md)). It is not a review of the golden set.
+
+[`golden/README.md`](golden/README.md) has every review's instructions, records, controls and limits.
+
+## Results on the held-out split
+
+<!-- numbers: docs/results/held-out-ladder.md -->
+46 queries, scored once, after the recommended config was chosen. One query is 2.2 points of recall@10. The interval is a bootstrap 95% interval (10,000 resamples of the queries, seed 0).
+
+<!-- These rows are copied from the Configs table of docs/results/held-out-ladder.md, which `exhibit report --split held-out` writes. tests/test_readme.py fails when they differ. -->
+| Config | Chunk size | recall@10 | MRR@10 | Characters retrieved | Recall within 10,000 characters | recall@10, 95% interval |
+| --- | --- | --- | --- | --- | --- | --- |
+| keyword | 1000 | 0.1957 | 0.0993 | 9,986 | 0.1957 | [0.0870, 0.3261] |
+| dense, bge-small | 1000 | 0.3696 | 0.2430 | 9,945 | 0.3696 | [0.2391, 0.5000] |
+| dense, FLP modernbert | 1000 | 0.4783 | 0.2343 | 9,935 | 0.4783 | [0.3261, 0.6304] |
+| hybrid, FLP | 1000 | 0.3696 | 0.1621 | 9,977 | 0.3696 | [0.2391, 0.5217] |
+| hybrid, FLP + reranker | 1000 | 0.5652 | 0.3365 | 9,982 | 0.5652 | [0.4130, 0.6957] |
+| **dense, FLP + reranker** | **1000** | **0.6522** | **0.3441** | **9,988** | **0.6522** | **[0.5000, 0.7826]** |
+| dense, FLP + reranker, 500 | 500 | 0.4130 | 0.2014 | 4,993 | 0.5000 | [0.2826, 0.5652] |
+| dense, FLP + reranker, 2000 | 2000 | 0.7391 | 0.4664 | 19,918 | 0.6739 | [0.6087, 0.8696] |
+
+The row in bold is the recommended config. "bge-small" is `BAAI/bge-small-en-v1.5`, "FLP" is `freelawproject/modernbert-embed-base_finetune_512`, and the reranker is `BAAI/bge-reranker-v2-m3`.
+
+- **Recall within 10,000 characters** reads a query's ranked chunks in order until the next would pass 10,000 characters. It does not reward a config for returning larger chunks: the top 10 at chunk size 2000 holds 19,918 characters.
+- **These are lower bounds.** The held-out split has mined gold spans only, so a config that finds a different passage that answers the query is scored as a miss.
+- **What the steps show.** Each step is compared with an earlier one on the same queries by a paired bootstrap. Dense retrieval with the FLP model against keyword search is +0.2826, interval [+0.1522, +0.4130]. Adding the reranker to it is +0.1739, [+0.0435, +0.3261]. Both intervals exclude zero. Chunk size 2000 against 1000 is within noise: the interval is [-0.0435, +0.2174] in the top 10 and [-0.1087, +0.1522] within 10,000 characters, so no direction is claimed.
+- **Against the tuning split.** The tuning split scored on mined gold spans alone is the only tuning number these can be read against, and it is in the report beside each row. The configs fall in the same order by recall@10 on both splits, though an order is not a finding where the steps are within noise. 5 of 8 steps read the same on both in the top 10 and 4 of 8 within 10,000 characters; where they differ, one split is within noise and the other is not, and none points the other way.
+<!-- /numbers -->
+
+MRR@10 is 1 / rank of the first relevant chunk. The reports also give nDCG@10, which here is 1 / log2(rank + 1) of that same chunk, so it carries the same information as MRR@10.
+
+The full report, with every step, the per-category tables, the reranker's truncation counts and the timings, is [`docs/results/held-out-ladder.md`](docs/results/held-out-ladder.md). The tuning split is in [`docs/results/tuning-ladder.md`](docs/results/tuning-ladder.md). Its headline numbers also count the gold spans that hole filling added, so they read higher and are not comparable with the table above.
+
+## The recommendation
+
+<!-- numbers: docs/results/recommendation.md, docs/results/held-out-ladder.md, docs/results/tuning-ladder.md -->
+**Dense retrieval with the FLP model, the top 50 re-sorted by the reranker, at chunk size 1000.** The reasoning is in [`docs/results/recommendation.md`](docs/results/recommendation.md).
+
+- **The rule** was fixed before the held-out split was scored: take the highest tuning recall within 10,000 characters; a config is tied with it only if the difference is within noise in both views, the top 10 and the 10,000-character budget; among tied configs prefer fewer parts, then less retrieved text.
+- **The rule was reworded once.** Its first wording said only "within noise" and, applied literally, picked chunk size 500, which ties within the budget alone. The mismatch was caught on the tuning split, the rule was reworded the same day, and the held-out split was scored after that. It was not changed afterwards.
+- **It is not the highest number on the held-out split.** Chunk size 2000 has recall@10 0.7391 against 0.6522, and 0.6739 against 0.6522 within 10,000 characters. Both differences are within noise, as they were on the tuning split. Chunk size 2000 returns 19,918 characters in the top 10 against 9,988, and 77.7% of its reranker pairs are over the reranker's 512-token limit and are truncated. The recommendation was made before these numbers existed and it stays.
+- **What it costs.** The reranker is where the time goes: 145 s to score the 46 held-out queries on an Apple Silicon laptop, 3.1 s per query. Without it, dense retrieval with the FLP model alone has held-out recall@10 0.4783.
+<!-- /numbers -->
+
+## The gate
+
+<!-- numbers: golden/baseline.json, golden/baseline-recommended.json, docs/results/recommendation.md -->
+**In CI.** `.github/workflows/gate.yml` runs on every pull request: `uv sync --locked`, the tests, then the gate. The gate evaluates keyword search at chunk size 1000 over all 112 queries and compares it with the committed baseline, `golden/baseline.json` (recall@10 0.4018). It fails when recall@10 is more than 0.01 lower, or when the golden set version or the corpus manifest hash differs. The check named `gate` is required on `main`. No model, no paid API and no network beyond fetching the corpus.
+
+It is a tripwire for regressions, not evidence that one config is better than another.
+
+**What a failure looks like.** [Pull request #26](https://github.com/somen4898/exhibit/pull/26) makes keyword search index only the first 300 characters of each chunk. The unit tests pass and the gate fails. It is left open and unmerged. From [its failing run](https://github.com/somen4898/exhibit/actions/runs/50629963736/job/156226612502):
 
 ```
-uv sync
-uv run pytest
+gate FAILED: recall@10 went from 0.4018 to 0.2589 over 112 queries; the gate allows a drop of 0.01.
+26 flipped queries (rank of the first relevant chunk in the top 10, baseline -> this run):
+  q-4340327  commercial  rank 6 -> none
+  q-4340450  criminal  rank 4 -> none
+  q-4340529  civil-procedure  rank none -> 3
+  ...
 ```
 
-## Evaluate a config
+**The recommended config is gated locally, not in CI.** It was measured on a GitHub hosted runner (4 cores, no GPU): 141.7 s to embed 500 chunks and 76.5 s to score 100 reranker pairs. That projects to about 345 minutes on a full cache miss and 71 minutes whenever a change means every pair is scored again. The limits set before measuring were 90 and 30 minutes. So the recommended config has its own baseline, `golden/baseline-recommended.json` (recall@10 0.7589 over the 112 queries, computed on an Apple Silicon laptop, device `mps:0`), and a local check that takes about 8 seconds from caches.
 
-Score a config against a golden set. The fixture corpus is four short fictional opinions:
+Both baselines are over all 112 queries, with the gold spans that hole filling added to the tuning items, so they are not comparable with the held-out table.
 
-```
-uv run exhibit evaluate --corpus tests/fixtures/corpus --golden-set tests/fixtures/golden_set.jsonl --chunk-size 200
-```
-
-It prints recall@10, MRR@10 and nDCG@10 for each query and over all queries. `--retrieval oracle` is the oracle run (fed the gold spans, scores 1.0) and `--retrieval null` is the null run (returns nothing, scores 0.0).
-
-- **Corpus**: a directory with one `<opinion id>.txt` file per opinion.
-- **Golden set**: one golden item per line, as JSON with `id`, `query`, `category` and `gold_spans` (each an `opinion_id`, `start` and `end` in characters).
-- **Chunks**: fixed character windows with 15% overlap.
-- **Keyword search**: BM25 (`bm25s`, Lucene variant, k1 = 1.5, b = 0.75) with English stopwords removed and Snowball stemming. Ties are broken by chunk id.
-- **Relevance**: a chunk is relevant if it contains at least half of the characters of any of the query's gold spans.
-- **Scoring**: a query's gold spans are alternatives, so one relevant chunk in the top 10 is enough. recall@10 is 1 or 0, MRR@10 is 1 / rank of the first relevant chunk, and nDCG@10 is 1 / log2(rank + 1) of that same chunk.
-
-## Dense retrieval
-
-`--retrieval dense` embeds every chunk with a local model and ranks all of them by exact cosine similarity in NumPy: no vector database and no approximate search. Ties are broken by chunk id. It needs `sentence-transformers`, which a plain `uv sync` leaves out because it brings in torch:
-
-```
-uv sync --extra dense
-uv run exhibit evaluate --corpus DATA/opinions --manifest golden/corpus_manifest.json --golden-set golden/golden_set.jsonl \
-    --split tuning --retrieval dense --embedding-model BAAI/bge-small-en-v1.5 --cache-dir DATA/index
-```
-
-| Embedding model | Query prefix | Chunk prefix | Input limit |
-|---|---|---|---|
-| `BAAI/bge-small-en-v1.5` | `Represent this sentence for searching relevant passages: ` | none | 512 tokens |
-| `freelawproject/modernbert-embed-base_finetune_512` | `search_query: ` | `search_document: ` | 8,192 tokens |
-
-- **Prefixes**: both models ship with empty default prompts, so the prefixes on their model cards are passed explicitly.
-- **Cache**: chunk embeddings are computed once and kept in `--cache-dir` (default `data/index`) as `<key>.npz`. The key is a hash of the corpus (each opinion's id and the sha256 of its stored text, the same checksums the corpus manifest records), chunk size, overlap, embedding model, both prefixes, the input limit and the device. A second run of the same config reuses the file and prints the same bytes.
-- **Input limit**: every run prints how many chunks are longer than the model's input limit. Those chunks are truncated to the limit, and the line says so.
-- **Device**: `--device cpu` or `mps`; by default MPS on Apple Silicon and CPU elsewhere. Embeddings differ slightly between devices (at most 4e-7 per value for bge-small), so each device has its own cache. For bge-small the top 10 chunks were the same, in the same order, on MPS and CPU for all 66 tuning queries.
-- **`--split tuning`** scores only the tuning split. The held-out split is not scored for dense configs until the final table.
-
-Tuning split of golden set v2 (66 queries), chunk size 1000 (56,603 chunks), on an Apple Silicon laptop. One query is 1.5 points of recall here, and these numbers pick no winner:
-
-| Retrieval | recall@10 | MRR@10 | nDCG@10 | Embedding build | Cached run | Cache file | Chunks over the limit |
-|---|---|---|---|---|---|---|---|
-| keyword | 0.3182 | 0.1308 | 0.1738 | | | | |
-| dense, `BAAI/bge-small-en-v1.5` | 0.4545 | 0.1812 | 0.2461 | 297 s on MPS, 1,055 s on CPU | 4 s | 87 MB | 4 of 56,603, truncated |
-| dense, `freelawproject/modernbert-embed-base_finetune_512` | 0.5303 | 0.2103 | 0.2863 | 1,418 s on MPS | 4 s | 174 MB | 0 of 56,603 |
-
-## Hybrid retrieval and the reranker
-
-`--retrieval hybrid` fuses the top 100 chunks of keyword search with the top 100 of dense search (`--embedding-model` names the dense half) by reciprocal rank fusion: each ranking gives a chunk 1 / (60 + its rank), and the sums are sorted. Keyword search returns only chunks that share a term with the query, so it can supply fewer than 100. `--reranker BAAI/bge-reranker-v2-m3` works with any retrieval method: the model scores the query against each of the top 50 chunks, and the 10 it scores highest are the results. Ties are broken by chunk id in both. Fusion and the sorting are written by hand; only the model call is a library's.
-
-```
-uv run exhibit evaluate --corpus DATA/opinions --manifest golden/corpus_manifest.json --golden-set golden/golden_set.jsonl \
-    --split tuning --retrieval hybrid --embedding-model freelawproject/modernbert-embed-base_finetune_512 \
-    --reranker BAAI/bge-reranker-v2-m3 --cache-dir DATA/index
-```
-
-- **Scores**: the reranker's raw scores are used, not their sigmoid, which rounds the strongest scores to the same 1.0. Inputs are a query and a chunk together, at most 512 tokens, in batches of 16.
-- **Cache**: scores are kept in `--cache-dir` as `rerank-<key>.json`, one file per reranker, input limit and device. An entry is one query with the whole list of chunks scored for it, not one query and chunk, because a score moves in its last digits with the other chunks in its batch (up to 1e-6 in a check of 400 pairs). A config therefore gets the same scores whatever other configs have cached, and a second run prints the same bytes. The price is that two configs share an entry only when they retrieve the same 50 chunks in the same order.
-- **Input limit**: every run prints how many query and chunk pairs are longer than the reranker's input limit; those are truncated to it, and the line says so.
-- **Wiring check**: every run with a reranker prints for how many queries it changed the top 10, and how many queries became hits or stopped being hits.
-
-Tuning split of golden set v2 (66 queries), chunk size 1000, on an Apple Silicon laptop (MPS), with `freelawproject/modernbert-embed-base_finetune_512` as the embedding model. These numbers pick no winner:
-
-| Config | recall@10 | MRR@10 | nDCG@10 | Top 10 changed by the reranker | Became hits | Stopped being hits |
-|---|---|---|---|---|---|---|
-| hybrid | 0.3939 | 0.2020 | 0.2480 | | | |
-| hybrid, reranker | 0.6212 | 0.3462 | 0.4120 | 66 of 66 queries | 16 | 1 |
-| dense, reranker | 0.6364 | 0.3480 | 0.4180 | 66 of 66 queries | 10 | 3 |
-
-Scoring 3,300 pairs (66 queries, 50 chunks each) took 328 s the first time, about 10 pairs a second on a machine shared with another job; a cached run of the whole command takes 14 to 20 s. No pair was over the 512-token limit. The cache file is 0.2 MB for the two reranked configs.
-## The comparison report
-
-[`docs/results/tuning-ladder.md`](docs/results/tuning-ladder.md) compares the ladder of configs on the tuning split, one change at a time from keyword search. `exhibit report --split held-out` writes the final table, [`docs/results/held-out-ladder.md`](docs/results/held-out-ladder.md): the same ladder on the held-out split, scored once after the recommended config was chosen. The recommended config has held-out recall@10 0.6522 (95% interval [0.5000, 0.7826], 46 queries, mined gold spans only); the configs fall in the same order as on the tuning split, and chunk size 2000 has 0.7391, a difference from it that is within noise. One command writes the whole file from the cached embeddings (`uv sync --extra dense` first):
-
-```
-uv run exhibit report --corpus DATA/opinions --cache-dir DATA/index
-```
-
-- For every config: recall@10, MRR@10 and nDCG@10 overall and per category, the characters retrieved in the top 10, recall within a fixed budget of 10,000 retrieved characters, median query latency and index build time.
-- For every step: the queries gained and lost against the config it is compared with, and a paired bootstrap 95% interval of the difference (10,000 resamples of the queries, seed 0). A step whose interval includes zero reads "within noise: the interval includes zero".
-- The budget is filled from the top 100 results of the retrieval method, or from the 50 chunks a reranker re-sorted, in its order.
-- A second run changes only the rows of the report's last table, Timing. The first run of a config with a reranker scores its pairs (about 5 s a query on MPS); later runs read the cached scores.
-- The ladder is the `LADDER` list in `src/exhibit/report.py`. Only the method with the highest recall@10 at chunk size 1000 (ties by MRR@10) is run at chunk sizes 500 and 2000, and the command refuses a ladder that breaks that rule.
+Two things follow, and both are limits. Nothing enforces the local check: a change that degrades only dense retrieval or the reranker passes CI. And its baseline belongs to one machine's MPS device: on another device the embeddings are rebuilt and the hits may not match.
+<!-- /numbers -->
 
 ## Error analysis
 
-[`docs/results/error-analysis.md`](docs/results/error-analysis.md) takes the 11 of 66 tuning-split queries that the recommended config (dense retrieval with the FLP model, the reranker, chunk size 1000) fails and gives each one cause: 5 ranking, 3 right opinion but wrong passage, 3 golden-set errors. The facts behind a label are computed; the labels were given by two models in separate passes and are recorded in `golden/error_labels.jsonl`. [`docs/results/error-listing.md`](docs/results/error-listing.md) has every failure with its gold spans and the ten chunks retrieved instead.
+<!-- numbers: docs/results/error-analysis.md -->
+The recommended config fails 11 of the 66 tuning queries, scored with the gold spans that hole filling added, so this is not comparable with the held-out table. Each failure has one cause ([`docs/results/error-analysis.md`](docs/results/error-analysis.md)):
+
+| Cause | Failures |
+| --- | --- |
+| ranking | 5 |
+| right opinion but wrong passage | 3 |
+| golden-set error | 3 |
+| gold span split across chunks | 0 |
+| vocabulary mismatch | 0 |
+| wrong opinion | 0 |
+
+In all 11 failures a top-10 chunk came from the right opinion. The search finds the opinion and misses the place in it. In the 5 ranking failures the relevant chunk was among the 50 chunks the reranker read and it ranked it 13th to 24th, so the reranker's ordering is the first thing to try. None of that was tried, and 11 failures are too few to rank the ideas.
+
+The 3 golden-set errors are holes that hole filling missed. They were not added; the golden set stays at version 3. The facts behind each label are computed; the labels were given by two models in separate passes, which agreed on 10 of 11.
+<!-- /numbers -->
+
+## Answer grading: built, never run
+
+<!-- numbers: docs/results/answer-grading.md -->
+`exhibit answers` generates an answer to each query from retrieved chunks and has a judge mark it for faithfulness and answer relevance. It is tested offline with a fake client. **It has never been run against the API.** The repo owner decided not to spend the money: the estimate for the held-out split is $4.67, or $7.01 with a margin, made without any call.
+
+So no answer was generated and no answer was judged. No answer-quality number exists. The judge is unvalidated: its agreement with a reviewer was never measured. Nothing in this repo says whether better retrieval gives better answers. [`docs/results/answer-grading.md`](docs/results/answer-grading.md) has what was built, the estimate and the checks to make before a first paid call.
+<!-- /numbers -->
+
+## Limitations
+
+<!-- numbers: golden/README.md, docs/results/error-analysis.md, docs/results/held-out-ladder.md, docs/results/tuning-ladder.md, docs/results/recommendation.md, golden/word_overlap.txt, golden/mining_funnel.txt -->
+**The golden set**
+
+- It is reviewed by a model, not by a lawyer or any other person. The owner's spot check of 20 items, described above, is not a review. The drafter and every reviewer are models of one family and may share blind spots.
+- It is small: 112 items, 46 of them held-out. One held-out query is 2.2 points of recall@10 and every interval is wide. The recommended config's held-out recall@10 could plausibly be anywhere from 0.50 to 0.78.
+- Queries are drafted by a model from the citing sentence, not asked by lawyers. They paraphrase heavily (median word overlap 0.0572), which is hard on keyword search. Real queries may share more words with the opinions.
+- Holes were filled on the tuning split only, so tuning and held-out numbers are not comparable, and held-out numbers are lower bounds.
+- Hole filling read only what these eight configs retrieved, which favours them on the tuning split. It also left out 46 passages that already held a gold span, so text next to a mined span was never read for holes.
+- The error analysis found three such holes. They were not added.
+- 5 tuning queries have 5 or more gold spans, which marks them as generic questions. They stay in the set.
+- Not every item passed the same test: 58 were kept on the gold span alone and 54 on the sentence around it. The decoys show the reviewer catches a passage about something else, not one that half answers the query.
+- The self-agreement rate, 17 of 20, is a model agreeing with itself minutes later.
+- Good-law status is not assessed. A gold span can come from an opinion that was later reversed or overruled, and the scoring does not know.
+
+**The corpus**
+
+- One slice: 1,000 opinions, the cited opinions of the golden items plus distractors drawn from the other opinions that F.3d volumes 800 to 803 quote. Nothing here says how a config does on other courts, other years or a corpus a thousand times larger.
+
+**The measurements**
+
+- The required gate covers keyword search only. The local gate on the recommended config is not enforced, and its baseline is specific to one machine's MPS device.
+- Answer grading was never run. Retrieval is the only thing measured.
+- At chunk size 2000 the reranker truncates most pairs (77.7% on the held-out split, 78.6% on the tuning split), so it ranks those chunks without seeing their ends.
+- Relevance is yes or no and depends on one threshold, half of a gold span's characters.
+- Timings are from one laptop that was shared with other work. Devices were compared only for the smaller embedding model.
+- The recommendation rule was reworded once after its first result was seen on the tuning split.
+<!-- /numbers -->
+
+## What was tried and did not help
+
+<!-- numbers: docs/results/held-out-ladder.md, docs/results/tuning-ladder.md, docs/results/recommendation.md, golden/README.md -->
+- **Hybrid fusion.** Fusing keyword results into dense results gave held-out recall@10 0.3696 against 0.4783 for dense alone. That difference is within noise on the held-out split ([-0.2174, +0.0000]) and excludes zero on the tuning split scored on mined gold spans alone ([-0.2576, -0.0303]). With the reranker on top, hybrid has 0.5652 against 0.6522 for dense, which excludes zero on the held-out split ([+0.0217, +0.1739] for dense over hybrid) and is within noise on the tuning split. Neither split shows a gain from adding keyword search.
+- **Chunk size 500.** Held-out recall@10 0.4130 against 0.6522 at chunk size 1000, and 0.5000 against 0.6522 within 10,000 characters; both intervals exclude zero. It also doubles the chunks to embed: 112,873 against 56,603.
+- **Chunk size 2000 on an equal budget.** Its recall@10 is 0.7391 against 0.6522, within noise, while it returns twice the text. Within the same 10,000 characters it has 0.6739 against 0.6522, also within noise. Nothing here shows the larger chunks find more.
+- **A strict review rule: any fragment is rejected.** The second review rejected 76 of 151 items for being fragments. A mined quote often starts or stops mid-sentence, and the chunk that holds it carries the rest of the sentence, so the rule was dropped: the third review kept 72 of the 76 on the sentence around the span.
+- **A CPU-only torch pin in CI.** Pinning one through `tool.uv.sources` had no effect, because torch is not a direct dependency. The install was not the problem either: 29 s for a 5.7 GB environment.
+- **Gating the recommended config in CI.** Projected at about 345 minutes on a full cache miss against a limit of 90, and 71 minutes to score every pair again against a limit of 30. The fallback above was taken.
+<!-- /numbers -->
+
+## Reproduce
+
+Needs [uv](https://docs.astral.sh/uv/), which installs Python 3.13 itself. Everything is free and local; nothing calls a paid API.
+
+**1. Tests, corpus, the CI gate and the keyword row.** No model, any machine.
 
 ```
-uv run exhibit error-listing --corpus DATA/opinions --cache-dir DATA/index     # needs --extra dense; writes the listing
-uv run exhibit record-error-labels --first FIRST.jsonl --review REVIEW.jsonl --first-reviewer MODEL --reviewer MODEL
-uv run exhibit error-analysis --corpus DATA/opinions --cache-dir DATA/index    # writes the analysis from the label record
+git clone https://github.com/somen4898/exhibit && cd exhibit
+uv sync --locked
+uv run pytest                                                               # offline, a few seconds
+uv run exhibit fetch --data-dir data --manifest golden/corpus_manifest.json # downloads the corpus from static.case.law, one file at a time, and verifies every checksum; several minutes
+EXHIBIT_CORPUS=data/opinions uv run pytest -m gate                          # the gate CI runs
+uv run exhibit evaluate --corpus data/opinions --manifest golden/corpus_manifest.json \
+    --golden-set golden/golden_set.jsonl --split held-out                   # the keyword row; the last line has its recall@10 and MRR@10
 ```
 
-## Answer grading (built, never run)
-
-`exhibit answers` generates an answer to each query from retrieved passages and has a judge mark it on faithfulness and answer relevance. It is tested offline with a fake client and has never been run against the API: the owner decided not to spend the money (about $5 to $7 estimated for the held-out split). The judge is unvalidated and no answer-quality number exists. [`docs/results/answer-grading.md`](docs/results/answer-grading.md) has what was built, the estimate, the commands that would run it and the checks before a first paid call.
+**2. The whole table.** Needs torch and three models, which the first run downloads from Hugging Face into `data/hf`.
 
 ```
-uv sync --extra answers                                                    # the Anthropic SDK; not in the default install
-uv run exhibit answers estimate --corpus DATA/opinions --manifest golden/corpus_manifest.json --split held-out    # a dry run: prints calls, tokens and dollars, makes no call
+uv sync --locked --extra dense
+HF_HOME=data/hf uv run exhibit report --split held-out --corpus data/opinions --cache-dir data/index
+git diff docs/results/held-out-ladder.md                                    # only the Timing table should differ
 ```
 
-## The baseline and the gate
+<!-- numbers: docs/results/held-out-ladder.md, docs/results/tuning-ladder.md, docs/results/recommendation.md -->
+What a cold run costs, as measured on an Apple Silicon Mac with MPS while it was shared with other work:
 
-The baseline (`golden/baseline.json`) is the committed scores of the config CI checks (`ci` in the gate config record `golden/gate_config.json`: keyword search at chunk size 1000) over the whole golden set: the golden set version, the corpus manifest hash, the config, the aggregates, and each query's metrics and the rank of its first relevant chunk. Only this command writes it, and its output is committed in the same pull request as the change that moved the numbers:
+- Embedding the corpus, once per embedding model and chunk size: 297 s for bge-small, and 1,418 s, 2,177 s and 1,436 s for the FLP model at chunk sizes 1000, 500 and 2000.
+- Reranker scoring, once per reranked config: 118 s to 333 s for the 66 tuning queries and 83 s to 223 s for the 46 held-out queries. The held-out report scores both splits, because it prints the tuning column beside each row.
+- After that everything is cached in `data/index`, and a report is written from the caches without scoring anything again.
 
-```
-uv run exhibit baseline --corpus DATA/opinions
-```
+On a CPU it is far slower: a GitHub hosted runner took 141.7 s to embed 500 chunks of the 56,603.
+<!-- /numbers -->
 
-The gate is one test that evaluates the gate config on the real corpus and compares it with the baseline. It is left out of the ordinary `uv run pytest` and fails, not skips, when the corpus is missing:
+Results on another device can differ. The device is part of the cache key, embeddings differ in their last digits between devices, and a near-tie between two chunks can then fall the other way. The committed reports were computed on MPS; expect the same file there, and close but not always identical numbers elsewhere.
 
-```
-EXHIBIT_CORPUS=DATA/opinions uv run pytest -m gate
-```
-
-- It fails when recall@10 is more than 0.01 below the baseline (a drop of exactly 0.01 passes; hits are counted as whole numbers, so rounding cannot move the line), and prints every query that went from hit to miss or back, with its category and the old and new rank.
-- It fails with a separate message, without comparing, when the golden set version or the corpus manifest hash differs from the baseline's.
-- It is a tripwire for regressions, not evidence that one config is better than another.
-- `.github/workflows/gate.yml` runs the tests and then the gate on every pull request. The corpus is kept in the Actions cache under the hash of the corpus manifest and downloaded again when that changes; nothing else uses the network, and no paid API is called. The check to require is `gate`, which fails if the gate was skipped or did not finish.
-
-### The recommended config is gated locally, not in CI
-
-The recommended config (dense retrieval with the FLP model, the reranker, chunk size 1000; see [`docs/results/recommendation.md`](docs/results/recommendation.md)) is too slow for a hosted runner. Measured on one (run [50613736700](https://github.com/somen4898/exhibit/actions/runs/50613736700)): 141.7 s to embed 500 chunks and 76.5 s to score 100 reranker pairs on CPU, which projects to about 345 minutes on a full cache miss and 71 minutes whenever a change to retrieval means every pair is scored again. The limits set beforehand were 90 and 30 minutes. So the required check stays on keyword search, which catches regressions in chunking, the corpus, the golden set, scoring and keyword search, and does not exercise the embedding model or the reranker.
-
-What a failing gate looks like: [pull request #26](https://github.com/somen4898/exhibit/pull/26) is a deliberately bad change to keyword search, left open and unmerged. Its [failing run](https://github.com/somen4898/exhibit/actions/runs/50629963736/job/156226612502) prints "gate FAILED: recall@10 went from 0.4018 to 0.2589 over 112 queries" and the 26 flipped queries with their categories and old and new ranks.
-
-The recommended config (`recommended` in the gate config record) has its own baseline, `golden/baseline-recommended.json`, which records the device it was computed on. Run its gate before merging a change to retrieval; nothing enforces it:
+**3. The rest.**
 
 ```
-uv run exhibit baseline --gate recommended --corpus DATA/opinions --cache-dir DATA/index   # only when the numbers are meant to move
-EXHIBIT_CORPUS=DATA/opinions EXHIBIT_CACHE=DATA/index HF_HOME=DATA/hf HF_HUB_OFFLINE=1 uv run --extra dense pytest -m recommended_gate -s
+HF_HOME=data/hf uv run exhibit report --corpus data/opinions --cache-dir data/index          # the tuning ladder
+HF_HOME=data/hf uv run exhibit error-analysis --corpus data/opinions --cache-dir data/index  # the error analysis
+EXHIBIT_CORPUS=data/opinions EXHIBIT_CACHE=data/index HF_HOME=data/hf \
+    uv run --extra dense pytest -m recommended_gate -s                                       # the local gate, MPS only
 ```
 
-## Golden set v2 and the corpus
+Add `HF_HUB_OFFLINE=1` once the models are downloaded, and nothing touches the network. Every other command, its flags, the file formats and the cache keys are in [`docs/reference.md`](docs/reference.md).
 
-The golden set is model-reviewed, in three passes. One model drafts a query for each mined candidate, and a different model, in a separate pass, accepts, rewords or rejects it. No person has checked the items. The drafter (`claude-fable-5-2`) and the reviewer (`claude-opus-5-5`) are different models of the same family, which is a limitation: they may share blind spots. `docs/spot-check-20.md` is an optional check of 20 random items that has not been done.
+## Where things are
 
-The first review passed 151 of 200 candidates and looked lenient, so the passed items were reviewed twice more by `claude-opus-5-5` with limited context: only the query and the gold span marked in its surrounding text, without the citing sentence, the case, the category or any earlier decision. The second review asked whether the gold span alone answers the query and rejected 81 of 151: 76 as a fragment that does not make sense read alone, 4 as not answered, 1 for repeating the span's wording. A gold span is the words a citing opinion quoted, so it often starts or stops mid-sentence, and it only marks where the answer is. The third review therefore took the 76 fragments and asked whether the complete sentence around the gold span answers the query: it kept 72 and rejected 4. Decoys, each a query paired with another item's gold span, were mixed in unannounced; all 10 in the second review and all 8 in the third were rejected as not answered. The rule: a golden item is kept when the passage at its gold span answers the query; the span may be a fragment of that passage. Golden set v2 is the 120 items of v1 minus the 8 that failed: 112 golden items, 66 tuning and 46 held-out. `golden/README.md` has the details and the limits.
-
-- `golden/review.jsonl`: the decision on every candidate, with the drafted query, the reason for a rejection, and the drafter and reviewer model ids.
-- `golden/review2.jsonl` and `golden/review3.jsonl`: the second and third reviews' answers, justification and verdict on every item they covered and on the decoys.
-- `golden/categories.json`: the category definitions and each golden item's category.
-- `golden/golden_set.jsonl`: the golden items, each with `"version": 3`, the reviews it passed with their model ids, and its `split` (`tuning` or `held-out`). Version 3 is version 2 plus the gold spans added by hole filling (below).
-- `golden/hole_review.jsonl`, `golden/hole_confirmation.jsonl` and `golden/relabel.jsonl`: the hole review's verdict on every passage it read, the second verdict on each yes, and the blind re-label.
-- `golden/word_overlap.txt`: the output of `exhibit overlap` for this golden set and corpus.
-- `golden/corpus_manifest.json`: the 1,000 opinions of the corpus with a sha256 each. `exhibit.evaluate.manifest_hash` gives the hash that identifies the corpus.
-
-`DATA` is the data directory that `exhibit fetch` fills.
-
-```
-uv run exhibit review-sheet --corpus DATA/opinions --drafts DRAFTS.jsonl      # what the reviewer reads
-uv run exhibit record-review --drafts DRAFTS.jsonl --decisions DECISIONS.jsonl --drafter MODEL --reviewer MODEL
-uv run exhibit second-review-sheet --corpus DATA/opinions --sheet 1           # what the second reviewer reads, sheet 1 of 7
-uv run exhibit record-second-review --answers ANSWERS.jsonl --reviewer MODEL  # both commands take --third for the third review
-uv run exhibit golden-set                                                     # the three review records + categories -> golden set, with the split
-uv run exhibit corpus-manifest --data-dir DATA                                # cited opinions of the first review's golden items + seeded distractors
-uv run exhibit fetch --data-dir DATA --manifest golden/corpus_manifest.json   # download and verify exactly the corpus
-uv run exhibit overlap --corpus DATA/opinions --manifest golden/corpus_manifest.json
-uv run exhibit evaluate --corpus DATA/opinions --manifest golden/corpus_manifest.json --golden-set golden/golden_set.jsonl
-uv run exhibit spot-check --corpus DATA/opinions > docs/spot-check-20.md       # 20 random golden items for an optional check
-```
-
-- **Split**: drawn for v1, random within each category, 60% tuning and 40% held-out, seed 0. Items that passed the later reviews have the split they had in v1, so categories are no longer exactly 60/40. `golden-set` always gives the same file, and a test checks the committed one against it.
-- **Word overlap**: the share of a query's distinct terms (stopwords removed, the rest stemmed, as keyword search sees them) that also occur in its mined gold span. `overlap` prints it for each golden item, the median, and the low-overlap and high-overlap halves.
-- **Corpus**: the cited opinions of the golden items plus distractors drawn with seed 0 from the other cited opinions mining located. No citing opinion is in it.
-
-## Hole filling and golden set v3
-
-A hole is a passage that answers a query but is not recorded as a gold span, so a config that retrieves it is scored as a miss. For the 55 of 66 tuning queries that at least one of the ladder's eight configs missed, the top 10 results of all eight were pooled into 1,209 passages (1.8 million characters), and `claude-opus-5-5` read each with only the query beside it. It said 91 answer their query and quoted the sentences that do (3 quotes were over the 500-character limit); 15 of 15 hidden positive controls were answered yes and 15 of 15 negative controls no. Because those controls were easy, a second pass judged every yes again on the quoted text alone and confirmed 81 of 91, with 20 of 20 hard negative controls (on-subject sentences from passages the first pass rejected) answered no and 10 of 10 positive controls answered yes. Only confirmed holes are kept: 78 extra gold spans on 32 tuning queries. 5 tuning queries now have 5 or more gold spans, which marks them as generic questions. `golden/README.md` has the method, the record format and the limits.
-
-- **Tuning split only.** The held-out split is still scored on mined gold spans alone, so tuning numbers are no longer comparable with held-out numbers at the same strictness. `docs/results/tuning-ladder.md` scores every config both ways. The tuning tables above are on golden set v2, which is the mined spans alone.
-- **The baseline moved with the golden set, not the search**: keyword recall@10 over the 112 queries is 0.2679 on v2 and 0.4018 on v3. With the old baseline the gate fails with "The baseline cannot be compared with this run", until `exhibit baseline` is run and committed.
-- **Blind re-label**: the same reviewer model judged 20 earlier items again without seeing its first verdict and agreed with itself on 17 of 20 ([`docs/results/self-agreement.md`](docs/results/self-agreement.md)). That is a model's agreement with itself, not with a person.
-
-```
-uv run exhibit hole-listing --corpus DATA/opinions --cache-dir DATA/index --out LISTING.jsonl   # needs --extra dense
-uv run exhibit hole-sheet --corpus DATA/opinions --sheet 1                                      # what the reviewer reads, sheet 1 of 42
-uv run exhibit record-holes --corpus DATA/opinions --listing LISTING.jsonl --answers ANSWERS.jsonl --reviewer MODEL
-uv run exhibit confirmation-sheet --corpus DATA/opinions --sheet 1                              # the confirmation of each yes, sheet 1 of 5
-uv run exhibit record-confirmation --corpus DATA/opinions --answers ANSWERS.jsonl --reviewer MODEL
-uv run exhibit golden-set                                                                       # golden set v3: confirmed holes only
-uv run exhibit relabel-sheet --corpus DATA/opinions --sheet 1                                   # the blind re-label, sheet 1 of 2
-uv run exhibit record-relabel --answers ANSWERS.jsonl --reviewer MODEL
-```
+| | |
+| --- | --- |
+| [`docs/results/`](docs/results/) | The reports: both ladders, the recommendation, the error analysis and its listing, self-agreement, answer grading |
+| [`golden/`](golden/) | The golden set, every review record, the corpus manifest, the baselines; [`golden/README.md`](golden/README.md) is its provenance |
+| [`docs/reference.md`](docs/reference.md) | Commands, formats, caches |
+| [`GLOSSARY.md`](GLOSSARY.md) | The terms used here, each with one meaning |
+| [`docs/adr/`](docs/adr/) | Decisions: the corpus, how the golden set is built, deduplication |
+| [`docs/research/`](docs/research/) | The research behind the design |

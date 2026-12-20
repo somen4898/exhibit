@@ -94,7 +94,7 @@ Conventions:
 
 **Who labels; single-annotator sets**
 
-- The bar: "A good task is one where two domain experts would independently reach the same pass/fail verdict" — https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents; same wording in `eval-audit.md` §1.
+- The bar: "A good task is one where two domain experts would independently reach the same pass/fail verdict" — https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents; same idea in `eval-audit.md` §1.
 - A single expert is acceptable and often preferred: "appointing a single domain expert as a 'benevolent dictator' is the most effective approach"; with several annotators, measure agreement (Cohen's kappa) — https://hamel.dev/blog/posts/evals-faq/. But developers acting as their own domain expert is called "a recipe for disaster" — https://hamel.dev/blog/posts/llm-judge/.
 - Thomson Reuters: an attorney completes each test by hand to make the answer key, then "These tests and their corresponding ideal responses then undergo peer review"; tests are dropped when testers do not agree enough — https://www.thomsonreuters.com/en-us/posts/innovation/legal-ai-benchmarking-cocounsel/.
 - Record provenance as a tag: "human-written, human-verified, or a model's outputs - and which model" — `eval-audit.md` §1 "Where did the ground truth come from?". And re-derive a sample: "Sample ten cases and independently re-derive the expected answers" (same section).
@@ -274,7 +274,7 @@ Conventions:
 
 **Baseline updates**
 
-- "`baseline.json` is committed, so accepting a new number is a reviewed change", updated by an explicit `--update` command — https://github.com/PrnyReddy/retrieval-gate. Same pattern (`--update-baseline`, `make update-baseline`) in https://github.com/bluefishforsale/mem0/pull/22 and https://github.com/mihir1708/cause-trace/pull/7; "update `baseline.json` in the same pull request so the new baseline gets reviewed like code" — https://github.com/Ahmedabied/relevance-gate.
+- "`baseline.json` is committed, so accepting a new number is a reviewed change", updated by an explicit `--update` command — https://github.com/PrnyReddy/retrieval-gate. Same pattern (`--update-baseline`, `make update-baseline`) in https://github.com/bluefishforsale/mem0/pull/22 and https://github.com/mihir1708/cause-trace/pull/7; "update baseline.json in the same pull request, so the new baseline is reviewed like code" — https://github.com/Ahmedabied/relevance-gate.
 - "Setting a persistent baseline keeps comparisons consistent across pull requests"; set it explicitly when the latest main run is not an accepted experiment — https://www.braintrust.dev/articles/llm-eval-pipeline-github-actions.
 - A baseline that is not comparable must fail differently from a regression: exit 2 for "baseline is missing or not comparable" (retrieval-gate); fail "if the query set changed" (cause-trace, which stores a query-set hash and model revisions in the baseline); exit 2 if the candidate has fewer than half the baseline's judged queries (relevance-gate). `eval-hillclimb.md` Step 3 says the same in general form: a changed fingerprint means re-baseline.
 - Baseline and candidate should come from the same environment: "The gate compares CI against a baseline from the same CI environment"; "Small floating-point differences between machines are absorbed by the 0.02 tolerance" — https://github.com/mihir1708/cause-trace/pull/7.
