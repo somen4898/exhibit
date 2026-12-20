@@ -157,7 +157,7 @@ So no answer was generated and no answer was judged. No answer-quality number ex
 
 ## Limitations
 
-<!-- numbers: golden/README.md, docs/results/error-analysis.md, docs/results/held-out-ladder.md, docs/results/tuning-ladder.md, docs/results/recommendation.md, golden/word_overlap.txt -->
+<!-- numbers: golden/README.md, docs/results/error-analysis.md, docs/results/held-out-ladder.md, docs/results/tuning-ladder.md, docs/results/recommendation.md, golden/word_overlap.txt, golden/mining_funnel.txt -->
 **The golden set**
 
 - It is reviewed by a model, not by a lawyer or any other person, apart from the owner's spot check of 20 items described above. The drafter and every reviewer are models of one family and may share blind spots.
