@@ -136,6 +136,10 @@ Rule, fixed before the held-out split is scored: take the highest tuning recall 
 - Three missed holes, not added (golden set stays v3): two were never reviewed because the hole listing left out merged passages that hold a gold span; one the confirmation pass had rejected. Tuning recall would be 0.8636 to 0.8788 with them counted. A limitation for the README.
 - Generic queries: 5 of 5 are hits on v3, 1 of 5 on mined spans only.
 
+### Owner's spot check (2026-12-20)
+
+The repo owner, who is not a lawyer, read all 20 items of `docs/spot-check-20.md` (drawn with a fixed seed from golden set v2; the same items are in v3) and said they look okay: **20 of 20 agreed**, reported in chat, the sheet itself was not filled in. The README (ticket 12) may say exactly this: "spot check of 20 items by the repo owner, a non-lawyer: 20 of 20 agreed". It is not a review of the golden set, which stays model-reviewed (ADR-0002), and nothing may call the set human-reviewed.
+
 ### Running now (2026-12-20)
 
 - Ticket 09 (recommendation write-up, held-out table, gate on the recommended config or the written fallback, the red pull request): workspace "Exhibit 09" (`25a7dca6-b231-4475-bf2a-cb9b34584747`), branch `ticket-09-final-results`.
