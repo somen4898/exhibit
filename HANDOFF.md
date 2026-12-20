@@ -72,6 +72,19 @@ Design is finished and approved (2026-12-19). The build is under way, one ticket
 - Caveats to carry into the README: 58 items passed the harder test (span alone) and 54 the easier one (containing sentence); second-review sheets differed in strictness (kept share 6 of 22 to 15 of 22); decoys only prove the reviewer catches a gross mismatch; all three reviewers and the drafter are Claude models.
 - `docs/spot-check-20.md` was regenerated from v2 (20 seeded items). Its instruction says "if the gold span answers the query"; under the keep rule read that as "the sentence containing the marked text answers the query". Still not done by the owner.
 
+**Ticket 05 (#6, PR #19, merged 2026-12-20): dense retrieval.** 96 tests.
+
+- `Config` has `embedding_model: str | None = None`; `retrieval` is one of keyword, dense, oracle, null. A `None` field is left out of a result's `config`, so keyword output and the baseline are unchanged. `evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index")`; a dense result also has `dense: {cache_key, device, max_tokens, chunks, over_limit}`.
+- `src/exhibit/dense.py`: `MODELS` (prefixes and input limits, checked against the model cards: bge-small uses "Represent this sentence for searching relevant passages: " on queries only, limit 512; the FLP model uses "search_query: " and "search_document: ", limit 8,192), `load_embedder(model, device=None)` (an object with `query_prefix`, `document_prefix`, `max_tokens`, `device`, `embed(texts, prefix)`, `count_tokens(texts, prefix)`; tests pass a fake of the same shape), `cache_key(config, corpus, embedder)`, `dense_search(config, corpus, chunks, embedder, cache_dir) -> (search(query, k), report)`. Exact cosine in NumPy, ties to the lower chunk id, any k.
+- Cache: `<cache_dir>/<key>.npz` (unit-length float32 vectors and the over-limit count). The key covers the corpus texts, chunk size, overlap, model, both prefixes, input limit and device. Real caches in `<data>/index`: `66da1a61a53efe31` (bge-small, MPS, chunk size 1000), `655021aa19517ab3` (bge-small, CPU), `77b9042ecb20db19` (FLP, MPS).
+- Install: `uv sync --extra dense` (sentence-transformers 6.3.0, torch 2.16.0). A plain `uv sync --locked`, which CI runs, installs no torch; loading a model without the extra raises a RuntimeError naming the command.
+- Run: `HF_HOME=<data>/hf HF_HUB_OFFLINE=1 uv run exhibit evaluate --corpus <data>/opinions --manifest golden/corpus_manifest.json --golden-set golden/golden_set.jsonl --chunk-size 1000 --split tuning --retrieval dense --embedding-model <model> --cache-dir <data>/index [--device cpu|mps]`. `--split tuning|held-out` is new. Model files are in `<data>/hf` (700 MB, both embedding models; the reranker is not there yet, it is under the prototype's `data/hf`).
+- Tuning split, golden set v2, 66 queries, chunk size 1000 (recall@10 / MRR@10 / nDCG@10): keyword 0.3182 / 0.1308 / 0.1738; bge-small 0.4545 / 0.1812 / 0.2461; FLP 0.5303 / 0.2103 / 0.2863. One query is 1.5 points on this split. The held-out split has not been scored for dense configs.
+- Build times on this machine while shared: bge-small 297 s on MPS, 1,055 s on CPU; FLP 1,418 s on MPS. A cached run takes about 4 s.
+- MPS versus CPU (bge-small): vectors differ by at most 4.2e-7; the top 10 was identical for 66 of 66 tuning queries. Not measured for FLP. Output is byte-identical across runs on the same device.
+- Over-limit chunks at chunk size 1000: bge-small 4 of 56,603 (truncated to 512 tokens); FLP 0.
+- For ticket 09: a dense gate config needs CI to install `--extra dense` (Linux torch from PyPI is large; look at a CPU-only index), to cache `data/index` and the model files, and to expect a CPU cache key.
+
 ## How to work
 
 The build is run from Paradev. The repo is the Paradev project `exhibit` (project id `4b5a664b-6579-464c-9216-41ae16263c7b`).
