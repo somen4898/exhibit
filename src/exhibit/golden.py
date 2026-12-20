@@ -154,7 +154,7 @@ def second_review_items(review, categories):
     items = [{"id": id, "decoy": False, "query_of": id, "span_of": id, "sheet": position % SHEETS + 1}
              for position, id in enumerate(ids)]
     sheet = {item["id"]: item["sheet"] for item in items}
-    categorised = sorted(categories["items"])
+    categorised = sorted(row["id"] for row in review if "query" in row and row.get("used", True))
     for number, query_of in enumerate(rng.sample(categorised, DECOYS), start=1):
         span_of = rng.choice([id for id in categorised if categories["items"][id] != categories["items"][query_of]])
         free = [number for number in range(1, SHEETS + 1) if number not in (sheet[query_of], sheet[span_of])]
@@ -216,7 +216,7 @@ def record_second_review(items, answers, reviewer):
     return rows
 
 
-def build_golden_set(candidates, review, categories, second_review=None):
+def build_golden_set(candidates, review, categories, second_review=None, manifest=None):
     """The golden items: every used, accepted row of the review record, with its category and split.
 
     The split is random within each category, TUNING_SHARE to the tuning
@@ -225,7 +225,9 @@ def build_golden_set(candidates, review, categories, second_review=None):
     With a second review record, the items it rejected are left out and the
     rest keep their split. Below MIN_ITEMS, unused items the second review
     kept are added in a seeded order, each to the split its category is
-    short of. Any item removed or added makes every item version 2.
+    short of; with a corpus `manifest`, only those whose cited opinion it
+    lists, because the corpus is fixed. Any item removed or added makes
+    every item version 2.
     """
     candidates = {item_id(candidate): candidate for candidate in candidates}
 
@@ -265,7 +267,11 @@ def build_golden_set(candidates, review, categories, second_review=None):
             raise ValueError(f"{row['id']}: passed the first review and has no second review")
     kept = [item for item in items if second[item["id"]]["verdict"] == "keep"]
     spare = sorted(
-        (row for row in review if row.get("used") is False and second[row["id"]]["verdict"] == "keep"),
+        (
+            row for row in review
+            if row.get("used") is False and second[row["id"]]["verdict"] == "keep"
+            and (manifest is None or candidates[row["id"]]["cited_opinion"] in manifest)
+        ),
         key=lambda row: row["id"],
     )
     random.Random(SEED).shuffle(spare)
@@ -359,6 +365,7 @@ def run_golden_set(args):
     categories = json.loads(Path(args.categories).read_text(encoding="utf-8"))
     items = build_golden_set(
         read_jsonl(args.candidates), read_jsonl(args.review), categories, read_jsonl(args.second_review),
+        json.loads(Path(args.manifest).read_text()),
     )
     write_jsonl(args.out, items)
     print(f"{'category':<24}{'tuning':>8}{'held-out':>10}")

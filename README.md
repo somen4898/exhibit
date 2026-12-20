@@ -28,13 +28,16 @@ It prints recall@10, MRR@10 and nDCG@10 for each query and over all queries. `--
 - **Relevance**: a chunk is relevant if it contains at least half of the characters of any of the query's gold spans.
 - **Scoring**: a query's gold spans are alternatives, so one relevant chunk in the top 10 is enough. recall@10 is 1 or 0, MRR@10 is 1 / rank of the first relevant chunk, and nDCG@10 is 1 / log2(rank + 1) of that same chunk.
 
-## Golden set v1 and the corpus
+## Golden set v2 and the corpus
 
-The golden set is model-reviewed: one model drafts a query for each mined candidate, and a different model, in a separate pass, accepts, rewords or rejects it. No person has checked the items. The drafter (`claude-fable-5-2`) and the reviewer (`claude-opus-5-5`) are different models of the same family, which is a limitation: they may share blind spots. `docs/spot-check-20.md` is an optional check of 20 random items that has not been done.
+The golden set is model-reviewed, twice. One model drafts a query for each mined candidate, and a different model, in a separate pass, accepts, rewords or rejects it. No person has checked the items. The drafter (`claude-fable-5-2`) and the reviewer (`claude-opus-5-5`) are different models of the same family, which is a limitation: they may share blind spots. `docs/spot-check-20.md` is an optional check of 20 random items that has not been done.
+
+The first review passed 151 of 200 candidates and looked lenient, so every passed item was reviewed again by `claude-opus-5-5` with limited context: only the query and the gold span marked in its surrounding text, without the citing sentence, the case, the category or the first decision. It kept 70 and rejected 81 (76 as a fragment that does not make sense read alone, 4 as not answered, 1 for repeating the span's wording). Ten decoys, each a query paired with another item's gold span, were mixed in unannounced; it rejected all ten as not answered. Golden set v2 is the 58 items of v1 that the second review kept plus 6 unused items it also kept: 64 golden items, 35 tuning and 29 held-out. `golden/README.md` has the details.
 
 - `golden/review.jsonl`: the decision on every candidate, with the drafted query, the reason for a rejection, and the drafter and reviewer model ids.
+- `golden/review2.jsonl`: the second review's answers, justification and verdict on every passed item and on the decoys.
 - `golden/categories.json`: the category definitions and each golden item's category.
-- `golden/golden_set.jsonl`: the golden items, each with `"version": 1` and its `split` (`tuning` or `held-out`).
+- `golden/golden_set.jsonl`: the golden items, each with `"version": 2`, both reviewers and its `split` (`tuning` or `held-out`).
 - `golden/word_overlap.txt`: the output of `exhibit overlap` for this golden set and corpus.
 - `golden/corpus_manifest.json`: the 1,000 opinions of the corpus with a sha256 each. `exhibit.evaluate.manifest_hash` gives the hash that identifies the corpus.
 
@@ -43,7 +46,9 @@ The golden set is model-reviewed: one model drafts a query for each mined candid
 ```
 uv run exhibit review-sheet --corpus DATA/opinions --drafts DRAFTS.jsonl      # what the reviewer reads
 uv run exhibit record-review --drafts DRAFTS.jsonl --decisions DECISIONS.jsonl --drafter MODEL --reviewer MODEL
-uv run exhibit golden-set                                                     # review record + categories -> golden set, with the split
+uv run exhibit second-review-sheet --corpus DATA/opinions --sheet 1           # what the second reviewer reads, sheet 1 of 7
+uv run exhibit record-second-review --answers ANSWERS.jsonl --reviewer MODEL
+uv run exhibit golden-set                                                     # both review records + categories -> golden set, with the split
 uv run exhibit corpus-manifest --data-dir DATA                                # cited opinions + seeded distractors
 uv run exhibit fetch --data-dir DATA --manifest golden/corpus_manifest.json   # download and verify exactly the corpus
 uv run exhibit overlap --corpus DATA/opinions --manifest golden/corpus_manifest.json
@@ -51,6 +56,6 @@ uv run exhibit evaluate --corpus DATA/opinions --manifest golden/corpus_manifest
 uv run exhibit spot-check --corpus DATA/opinions > docs/spot-check-20.md       # 20 random golden items for an optional check
 ```
 
-- **Split**: random within each category, 60% tuning and 40% held-out, seed 0. `golden-set` always gives the same file, and a test checks the committed one against it.
+- **Split**: drawn for v1, random within each category, 60% tuning and 40% held-out, seed 0. Items the second review kept have the split they had in v1, so categories are no longer exactly 60/40. `golden-set` always gives the same file, and a test checks the committed one against it.
 - **Word overlap**: the share of a query's distinct terms (stopwords removed, the rest stemmed, as keyword search sees them) that also occur in its gold span. `overlap` prints it for each golden item, the median, and the low-overlap and high-overlap halves.
 - **Corpus**: the cited opinions of the golden items plus distractors drawn with seed 0 from the other cited opinions mining located. No citing opinion is in it.

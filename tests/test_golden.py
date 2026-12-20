@@ -245,6 +245,13 @@ def test_below_the_minimum_the_golden_set_is_topped_up_from_unused_items_the_sec
     short = build_golden_set(candidates, rows, categories, second_review(rows, categories, rejected=lost | set(unused[:8])))
     assert len(short) == MIN_ITEMS - 4 + 2
 
+    # The corpus is fixed: an unused item whose cited opinion is not in it cannot be added.
+    for row in candidates:
+        if f"q-{row['citing_opinion']}" in unused[1:4]:
+            row["cited_opinion"] = "marlow-v-quill"
+    fixed = build_golden_set(candidates, rows, categories, record, manifest={"state-v-pemberton": {}})
+    assert len(fixed) == MIN_ITEMS and not {item["id"] for item in fixed} & set(unused[:4])
+
 
 def test_golden_set_needs_a_second_review_verdict_on_every_passed_item():
     candidates, rows, categories = passed(40)
@@ -334,7 +341,8 @@ def test_committed_golden_set_is_what_both_review_records_and_the_seed_give():
     review = read_jsonl(ROOT / "golden/review.jsonl")
     categories = json.loads((ROOT / "golden/categories.json").read_text())
     second = read_jsonl(ROOT / "golden/review2.jsonl")
-    assert build_golden_set(candidates, review, categories, second) == GOLDEN_SET
+    manifest = json.loads((ROOT / "golden/corpus_manifest.json").read_text())
+    assert build_golden_set(candidates, review, categories, second, manifest) == GOLDEN_SET
     assert {item["split"] for item in GOLDEN_SET} == {"tuning", "held-out"}
 
     # Against v1: nothing the second review rejected is in, and what stayed kept its query, category and split.

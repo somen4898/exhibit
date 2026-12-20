@@ -91,6 +91,8 @@ def main(argv=None):
     golden_command.add_argument("--review", default="golden/review.jsonl")
     golden_command.add_argument("--categories", default="golden/categories.json")
     golden_command.add_argument("--second-review", default="golden/review2.jsonl")
+    golden_command.add_argument("--manifest", default="golden/corpus_manifest.json",
+                                help="corpus manifest: top up only with items whose cited opinion it lists")
     golden_command.add_argument("--out", default="golden/golden_set.jsonl")
     golden_command.set_defaults(run=run_golden_set)
 
