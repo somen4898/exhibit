@@ -3,75 +3,92 @@
 The golden set is model-reviewed; nobody has checked these items. For each one, write `agree` after **Agree or disagree:** if the gold span answers the query, otherwise `disagree` and a few words on why.
 The agreement rate is the number of `agree` out of 20.
 
-## q-4340418
+## q-4340435
 
-**Citing sentence:** To subject every voting regulation to strict scrutiny would “tie the hands of States seeking to assure that elections are operated equitably and efficiently.” Burdick, 504 U.S. at 433
+**Citing sentence:** In contrast to a physical taking, a regulatory taking occurs where “government regulation of private property [is] so onerous that its effect is tantamount to a direct appropriation or ouster.” Lingle, 544 U.S. at 537
 
 **Gold span in context** (the gold span is between `[[` and `]]`):
 
-983). Consequently, to subject every voting regulation to strict scrutiny and to require that the regulation be narrowly tailored to advance a compelling state interest, as petitioner suggests, would [[tie the hands of States seeking to assure that elections are operated equitably and efficiently.]] See Brief for Petitioner 32-37. Accordingly, the mere fact that a State’s system “creates barriers . . . tending to limit the field of candidates from which voters might choose ... does not of itself
+ see also id., at 1028, n. 15 (“[E]arly constitutional theorists did not believe the Takings Clause embraced regulations of property at all”).
+Beginning with Mahon, however, the Court recognized that [[government regulation of private property may, in some instances, be so onerous that its effect is tantamount to a direct appropriation or ouster]] — and that such “regulatory takings” may be compensable under the Fifth Amendment. In Justice Holmes’ storied but cryptic formulation, “while property may be regulated to a certain extent, if regulat
 
-**Query:** Why do courts decline to apply the most demanding level of constitutional review to every state law regulating ballots and voting procedures?
+**Query:** Under the Fifth Amendment Takings Clause, when can a rule restricting how an owner uses land be treated as equivalent to the state physically seizing it?
 
 **Category:** constitutional
 
 **Agree or disagree:**
 
-## q-4341324
+## q-4340997
 
-**Citing sentence:** Thus, Bostick framed the seizure inquiry as “whether a reasonable person would feel free to decline the officers’ requests or otherwise terminate the encounter.” Id. at 436
-
-**Gold span in context** (the gold span is between `[[` and `]]`):
-
-endent of police conduct — i. e., by his being a passenger on a bus. Accordingly, the “free to leave” analysis on which Bostick relies is inapplicable. In such a situation, the appropriate inquiry is [[whether a reasonable person would feel free to decline the officers’ requests or otherwise terminate the encounter.]] This formulation follows logically from prior cases and breaks no new ground. We have said before that the crucial test is whether, taking into account all of the circumstances surrounding the encoun
-
-**Query:** Under the Fourth Amendment, what test decides if police questioning of a bus passenger amounts to a seizure when the passenger's movement is already restricted by being on board?
-
-**Category:** criminal
-
-**Agree or disagree:**
-
-## q-4341777
-
-**Citing sentence:** Giving adequate advice should usually include, of course, providing information about “the strengths and weaknesses of the case against [the defendant], as well as the alternative sentences to which he will most likely be exposed.” Purdy v. United States, 208 F.3d 41, 45
+**Citing sentence:** As noted by the Court in Hobby Lobby, “[i]f these consequences do not amount to a substantial burden, it is hard to see what would.” 134 S.Ct. at 2759
 
 **Gold span in context** (the gold span is between `[[` and `]]`):
 
-regarding the representation.”). As part of this advice, counsel must communicate to the defendant the terms of the plea offer, see Cullen, 194 F.3d at 404, and should usually inform the defendant of [[the strengths and weaknesses of the case against him, as well as the alternative sentences to which he will most likely be exposed]], see United States v. Gordon, 156 F.3d 376, 380 (2d Cir.1998) (“[Kjnowledge of the comparative sentence exposure between standing trial and accepting a plea offer will often be crucial to the decisio
+ they will be facilitating abortions, and if they do not comply, they will pay a very heavy price-as much as $1.3 million per day, or about $475 million per year, in the case of one of the companies. [[If these consequences do not amount to a substantial burden, it is hard to see what would]].
+Under RFRA, a Government action that imposes a substantial burden on religious exercise must serve a compelling government interest, and we assume that the HHS regulations satisfy this requirement. 
 
-**Query:** When a prosecutor extends a plea bargain, what information beyond the terms of the deal should defense counsel ordinarily give the client to provide effective assistance?
-
-**Category:** criminal
-
-**Agree or disagree:**
-
-## q-4341968
-
-**Citing sentence:** We begin our analysis with the principle that “[t]he constitutional right of parents and children to live together without governmental interference is well established.” Mate, 237 F.3d at 1107
-
-**Gold span in context** (the gold span is between `[[` and `]]`):
-
- 385, 393, 98 S.Ct. 2408, 57 L.Ed.2d 290 (1978)).
-The first prong of the qualified immunity test focuses on whether the law governing Perry’s removal of MD from the Mabe home was clearly established. [[The constitutional right of parents and children to live together without governmental interference is well established]]. See Santosky v. Kramer, 455 U.S. 745, 753, 102 S.Ct. 1388, 71 L.Ed.2d 599 (1982). The Fourteenth Amendment guarantees that parents will not be separated from their children without due process of la
-
-**Query:** In a qualified immunity analysis of a social worker removing a minor from the home, is the family's liberty interest in staying united free of state intrusion clearly established?
+**Query:** Do the massive financial penalties a closely held company faces for refusing on religious grounds to provide contraceptive coverage qualify as a sufficiently heavy imposition on religious exercise under RFRA?
 
 **Category:** constitutional
 
 **Agree or disagree:**
 
-## q-4342334
+## q-4341464
 
-**Citing sentence:** Indeed, the “burden-shifting framework that is applicable to FRSA cases is much easier for a plaintiff to satisfy than the McDonnell Douglas standard” applicable to Section 1981 claims. Araujo v. N.J. Transit Rail Operations, Inc., 708 F.3d 152, 159
+**Citing sentence:** Thus nascent competitors need not “pay a courtroom entrance fee in the form of an expenditure of substantial resources in a clearly futile competitive gesture.” Fleer Corp. v. Topps Chewing Gum, Inc., 415 F.Supp. 176, 180
 
 **Gold span in context** (the gold span is between `[[` and `]]`):
 
-of its factual contentions are highly probable.” Colorado v. New Mexico, 467 U.S. 310, 316, 104 S.Ct. 2433, 81 L.Ed.2d 247 (1984) (internal quotation omitted).
-It is worth emphasizing that the AIR-21 [[burden-shifting framework that is applicable to FRSA cases is much easier for a plaintiff to satisfy than the McDonnell Douglas standard]]. As the Eleventh Circuit noted in a case under the Energy Reorganization Act, 42 U.S.C. § 5851, a statute that uses a similar burden-shifting framework, “[f]or employers, this is a tough standard, an
+er waste of resources. It would be inconsistent with one purpose of the Clayton Act— to protect the business interests of the victims of monopolistic. practices — to require an antitrust plaintiff to [[pay a courtroom entrance fee in the form of an expenditure of substantial resources in a clearly futile competitive gesture.]] Topps contends that Fleer could have entered the market by purchasing contract rights from players as their contracts with Topps expired. However, at this point in the case we must accept Fleer’s con
 
-**Query:** How does the proof scheme for railroad employee whistleblower retaliation claims compare in difficulty for the worker with the usual three-step test for employment discrimination?
+**Query:** Must a would-be market entrant spend heavily on a doomed attempt to compete before it has standing to sue a monopolist under the Clayton Act?
 
-**Category:** labor-employment
+**Category:** commercial
+
+**Agree or disagree:**
+
+## q-4341807
+
+**Citing sentence:** “To bring the crime-fraud exception to bear, the party invoking it must make a prima facie showing: (1) that the client was engaged in (or was planning) criminal or fraudulent activity when the attorney-client communications took place; and (2) that the communications were intended by the client to facilitate or conceal the criminal or fraudulent activity.” Violette, 183 F.3d at 75
+
+**Gold span in context** (the gold span is between `[[` and `]]`):
+
+ht the services of the lawyer to enable or aid the client to commit what the client knew or reasonably should have known to be a crime or fraud.” United States v. Rakes, 136 F.3d 1, 4 (1st Cir.1998).
+[[To bring the crime-fraud exception to bear, the party invoking it must make a prima facie showing: (1) that the client was engaged in (or was planning) criminal or fraudulent activity when the attorney-client communications took place; and (2) that the communications were intended by the client to facilitate or conceal the criminal or fraudulent activity.]] See United States v. Jacobs, 117 F.3d 82, 87-89 (2d Cir.1997). It is sometimes suggested that the exception follows as a matter of logic from the principle that motivates the privilege itself. After 
+
+**Query:** What initial showing must a party make to defeat attorney-client privilege on the theory that the client used the lawyer's advice to further wrongdoing?
+
+**Category:** civil-procedure
+
+**Agree or disagree:**
+
+## q-4342113
+
+**Citing sentence:** The Act’s “obvious purpose” was “to prevent unfair, improvident or improper disposition by Indians of lands owned or possessed by them to other parties, except the United States, without the consent of Congress, and to enable the Government, acting as parens patriae[] for the Indians, to vacate any disposition of their lands made without its consent.” Fed. Power Comm’n v. Tuscarora Indian Nation, 362 U.S. 99, 119
+
+**Gold span in context** (the gold span is between `[[` and `]]`):
+
+r tribe of Indians, shall be of any validity in law or equity, unless the same be made by treaty or convention entered into pursuant to the Constitution. . . .”
+The obvious purpose of that statute is [[to prevent unfair, improvident or improper disposition by Indians of lands owned or possessed by them to other parties, except the United States, without the consent of Congress, and to enable the Government, acting as parens patriae for the Indians, to vacate any disposition of their lands made without its consent]]. See, e. g., United States v. Hellard, 322 U. S. 363; United States v. Candelaria, 271 U. S. 432, 441-442; Henkel v. United States, 237 U. S. 43, 51; United States v. Sandoval, 231 U. S. 28, 46-48. B
+
+**Query:** What was Congress trying to accomplish with the Nonintercourse Act's restriction on tribal land conveyances, and what role does it give the federal government over unapproved transfers?
+
+**Category:** regulatory
+
+**Agree or disagree:**
+
+## q-4342225
+
+**Citing sentence:** Valenzuela-Bemal: evidence is critical if it is “favorable and material,” in the sense that “there is a reasonable likelihood that the testimony could have affected the judgment of the trier of fact.” 458 U.S. 858, 872-74
+
+**Gold span in context** (the gold span is between `[[` and `]]`):
+
+ or his attorney. See Fed. Rule Evid. 603; Fed. Rule Crim. Proc. 47.
+As in other cases concerning the loss of material evidence, sanctions will be warranted for deportation of alien witnesses only if [[there is a reasonable likelihood that the testimony could have affected the judgment of the trier of fact.]] See Giglio v. United States, 405 U. S. 150, 154 (1972). In making such a determination, courts should afford some leeway for the fact that the defendant necessarily proffers a description of the mate
+
+**Query:** When the government deports noncitizen witnesses before a criminal trial, how material must their lost evidence be before the defendant is entitled to a remedy?
+
+**Category:** criminal
 
 **Agree or disagree:**
 
@@ -86,20 +103,6 @@ It is worth emphasizing that the AIR-21 [[burden-shifting framework that is appl
 **Query:** After a Franks challenge to a search warrant, how does a judge reassess the warrant application once lies and left-out information have been identified?
 
 **Category:** criminal
-
-**Agree or disagree:**
-
-## q-4345473
-
-**Citing sentence:** Exchanges of information like this call to mind the requirement that Stanis-laus “must show more than a conspiracy in violation of the antitrust laws; [it] must show an injury to [it] resulting from the illegal conduct.” Matsushita, 475 U.S. at 586
-
-**Gold span in context** (the gold span is between `[[` and `]]`):
-
-nts to suffer a cognizable injury. Fed. Rule Civ. Proc. 56(e); First National Bank of Arizona v. Cities Service Co., 391 U. S. 253, 288-289 (1968). This showing has two components. First, respondents [[must show more than a conspiracy in violation of the antitrust laws; they must show an injury to them resulting from the illegal conduct]]. Respondents charge petitioners with a whole host of conspiracies in restraint of trade. Supra, at 582-583. Except for the alleged conspiracy to monopolize the American market through predatory prici
-
-**Query:** To survive summary judgment on a Sherman Act claim, is proof of an unlawful agreement among competitors enough, or must the plaintiffs also prove they themselves were harmed by it?
-
-**Category:** commercial
 
 **Agree or disagree:**
 
@@ -118,134 +121,146 @@ Once reg
 
 **Agree or disagree:**
 
-## q-4346232
+## q-4345693
 
-**Citing sentence:** “The standard for what constitutes proper enablement of a prior art reference for purposes of anticipation under section 102, however, differs from the enablement standard under section 112” whereby the claimed invention must be enabled by the disclosure in the specification. Rasmusson v. Smith-Kline Beecham Corp., 413 F.3d 1318, 1325
-
-**Gold span in context** (the gold span is between `[[` and `]]`):
-
-by a prior art reference if the allegedly anticipatory disclosures cited as prior art are not enabled.” Elan Pharm., Inc. v. Mayo Found. for Med. Educ. & Research, 346 F.3d 1051, 1054 (Fed.Cir.2003). [[The standard for what constitutes proper enablement of a prior art reference for purposes of anticipation under section 102, however, differs from the enablement standard under section 112]]. In In re Hafner, 56 C.C.P.A. 1424, 410 F.2d 1403 (Cust. & Pat.App.1969), the court stated that “a disclosure lacking a teaching of how to use a fully disclosed compound for a specific, substantial u
-
-**Query:** In patent law, is the test for whether an earlier publication teaches enough to anticipate a claim the same as the test for whether a patent's own specification adequately teaches the invention?
-
-**Category:** commercial
-
-**Agree or disagree:**
-
-## q-4346266
-
-**Citing sentence:** Circuit has explained, “these are practical consequences, not legal harms that can transform the Reports into a final agency order[.]” Joshi 791 F.3d at 11-12
+**Citing sentence:** But the rule derives from “the basic doctrine of equity jurisprudence that courts of equity should not act, and particularly should not act to restrain a criminal prosecution, when the moving party has an adequate remedy at law and will not suffer irreparable injury.” Id. at 43-44
 
 **Gold span in context** (the gold span is between `[[` and `]]`):
 
- that various consequences have resulted from the Reports, including reputational harm, financial harm, emotional harm, and informational harm. But even if Joshi is right and has suffered such harms, [[these are practical consequences, not legal harms that can transform the Reports into a final agency order]] and trigger our jurisdiction. We explained the distinction between practical and legal consequences in Reliable Automatic Sprinkler Co., Inc. v. CPSC, 324 F.3d 726 (D.C.Cir.2003). There, the agency c
+ons for this longstanding public policy against federal court interference with state court proceedings have never been specifically identified but the primary sources of the policy are plain. One is [[the basic doctrine of equity jurisprudence that courts of equity should not act, and particularly should not act to restrain a criminal prosecution, when the moving party has an adequate remedy at law and will not suffer irreparable injury]] if denied equitable relief. The doctrine may originally have grown out of circumstances peculiar to the English judicial system and not applicable in this country, but its fundamental purpose of rest
 
-**Query:** Do reputational, monetary or emotional injuries flowing from an agency's investigative findings make those findings reviewable in the court of appeals as a conclusive administrative decision?
-
-**Category:** regulatory
-
-**Agree or disagree:**
-
-## q-4346372
-
-**Citing sentence:** That is why the federal courts will not qualify an expert to testify about the safety of a product when “there is simply too great an analytical gap between the data and the opinion proffered.” Gen. Elec. Co. v. Joiner, 522 U.S. 136, 146
-
-**Gold span in context** (the gold span is between `[[` and `]]`):
-
- either Daubert or the Federal Rules of Evidence requires a district court to admit opinion evidence that is connected to existing data only by the ipse dixit of the expert. A court may conclude that [[there is simply too great an analytical gap between the data and the opinion proffered.]] See Turpin v. Merrell Dow Pharmaceuticals, Inc., 959 F. 2d 1349, 1360 (CA6), cert. denied, 506 U. S. 826 (1992). That is what the District Court did here, and we hold that it did not abuse its discre
-
-**Query:** When may a trial judge exclude a scientific expert's testimony because the conclusion does not follow closely enough from the underlying studies?
+**Query:** What traditional principle about injunctive relief underlies the rule that federal courts abstain from enjoining pending state prosecutions?
 
 **Category:** civil-procedure
 
 **Agree or disagree:**
 
-## q-4346798
+## q-4346095
 
-**Citing sentence:** “[A]n order is treated as a separate document if it satisfies three criteria: (1) it must be self-contained and separate from the opinion, (2) it must note the relief granted, and (3) it must omit (or at least substantially omit) the trial court’s reasons for disposing of the claims.” LeBoon v. Lancaster Jewish Cmty. Cntr. Ass’n, 503 F.3d 217, 224
+**Citing sentence:** In that case, the Seventh Circuit held that the scheme “was completed upon receipt of the funds” and that “[t]he mere act of transferring money from one bank account to another was not part of the original scheme to defraud, nor did it create a new financial risk.” Id. at 891
 
 **Gold span in context** (the gold span is between `[[` and `]]`):
 
-as an ‘order,’ rather than a ‘judgment,’ does not mean that it fails to satisfy the separate document requirement.” Local Union No. 1992, IBEW v. Okonite Co., 358 F.3d 278, 285 (3d Cir.2004). Rather, [[an order is treated as a separate document if it satisfies three criteria: (1) it must be self-contained and separate from the opinion, (2) it must note the relief granted, and (3) it must omit (or at least substantially omit) the trial court’s reasons for disposing of the claims]]. Id.; In re Cendant Corp. Securities Litig., 454 F.3d 235, 241 (3d Cir.2006).
-The February 17 Order easily satisfies the second and third criteria. Because it is not “self-contained and separate from
+ld the parcels of land to SSLA. Again, this transaction put SSLA at a separate risk. That is not the case here, either. Any scheme Anderson may have conceived was completed upon receipt of the funds. [[The mere act of transferring money from one bank account to another was not part of the original scheme to defraud, nor did it create a new financial risk]]. Lastly, in Bach, the defendant actually made fraudulent mailings (the essence of mail fraud) to his victims assuring the security of their investments. Again, Anderson took no step remotely similar 
 
-**Query:** What requirements must a district court's written ruling meet to count as the standalone judgment paper under Rule 58 that starts the time to appeal?
+**Query:** In a bank fraud prosecution, does shifting the obtained funds between accounts after the fraud is complete count as a separate execution of the plan exposing the lender to additional loss?
 
-**Category:** civil-procedure
+**Category:** criminal
 
 **Agree or disagree:**
 
-## q-6055200
+## q-4346468
 
-**Citing sentence:** The district court correctly dismissed this argument, citing to the Williams-Yulee Court’s on-point explanation that “[t]he concept of public confidence in judicial integrity does not easily reduce to precise definition, nor does it lend itself to proof by documentary record.” 135 S.Ct. at 1667
-
-**Gold span in context** (the gold span is between `[[` and `]]`):
-
- donors are lawyers and litigants who may appear before the judge they are supporting. See A. Bannon, E. Velasco, L. Casey, & L. Reagan, The New Politics of Judicial Elections: 2011-12, p. 15 (2013).
-[[The concept of public confidence in judicial integrity does not easily reduce to precise definition, nor does it lend itself to proof by documentary record]]. But no one denies that it is genuine and compelling. In short, it is the regrettable but unavoidable appearance that judges who personally ask for money may diminish their integrity that prompted th
-
-**Query:** In a First Amendment challenge to a ban on judicial candidates personally soliciting campaign funds, must the state prove with hard evidence its interest in preserving trust in the courts?
-
-**Category:** constitutional
-
-**Agree or disagree:**
-
-## q-6055235
-
-**Citing sentence:** “It is irrelevant whether the Government or [movant] requested the hearing because § 2255 requires the District Court to hold a hearing sua sponte when, as here, the files and records do not show conclusively that [the movant] was not entitled to relief.” Solis v. United States, 252 F.3d 289, 294
+**Citing sentence:** See Overstreet, 713 F.3d at 636; see also Moran, 778 F.3d at 983 (“If the district court sentences outside the advisory guidelines range, it should explain why the variance is appropriate in that particular case.”).
+The district court reasonably found that the advisory guidelines range of 70 to 87 months understated the seriousness of Johnson’s recent criminal history, which included participation in a string of 8 armed robberies in a 14-month period. See Moran, 778 F.3d at 983-84
 
 **Gold span in context** (the gold span is between `[[` and `]]`):
 
-.C. § 2255 requires that Solis should have received an evidentiary hearing before the District Court to determine whether he requested or reasonably demonstrated to counsel that he desired to appeal. [[It is irrelevant whether the Government or Solis requested the hearing because § 2255 requires the District Court to hold a hearing sua sponte when, as here, the files and records do not show conclusively that Solis was not entitled to relief]].
-The Government admits that “the District Court did not undertake the kind of credibility determination that is required when there is an allegation that the direct appeal rights have not been protec
+d in a life of helping people but for defendant Roberts’s influence. Roberts also asserts the probation officer already considered his criminal history when calculating the advisory guidelines range.
+[[If the district court sentences outside the advisory guidelines range, it should explain why the variance is appropriate in that particular case.]] United States v. Shaw, 560 F.3d 1230, 1238 (11th Cir.2009). While extraordinary justification is not required, Gall, 552 U.S. at 47, 128 S.Ct. at 595, the “justification for the variance must be suff
 
-**Query:** Must a federal court hold an evidentiary hearing on a prisoner's motion to vacate his sentence even if neither side asks for one, and when is that obligation triggered?
+**Query:** What must a federal sentencing judge do when imposing a prison term above or below the recommended range calculated for the defendant?
 
 **Category:** sentencing-postconviction
 
 **Agree or disagree:**
 
-## q-6055389
+## q-4346504
 
-**Citing sentence:** While O’Shea itself addressed interference with state criminal proceedings, the Supreme Court soon recognized that “the same principles of federalism may prevent [an] injunction by a federal court of a state civil proceeding once begun.” Rizzo v. Goode, 423 U.S. 362, 380
+**Citing sentence:** The court observed that individual PAGA claims do not “result in the penalties contemplated under the PAGA to punish and deter employer practices that violate the rights of numerous employees under the Labor Code.” Id. (quoting Brown v. Ralphs Grocery Co., 197 Cal.App.4th 489, 502
 
 **Gold span in context** (the gold span is between `[[` and `]]`):
 
-ral courts into the daily conduct of state criminal proceedings is in sharp conflict with the principles of equitable restraint which this Court has recognized in the decisions previously noted.” And [[the same principles of federalism may prevent the injunction by a federal court of a state civil proceeding once begun]]. Huffman v. Pursue, Ltd., 420 U. S. 592 (1975).
-Thus the principles of federalism which play such an important part in governing the relationship between federal courts and state governments, though 
+tration. The representative action is a means for public enforcement of the labor laws. Thus, assuming it is authorized, a single-claimant arbitration under the PAGA for individual penalties will not [[result in the penalties contemplated under the PAGA to punish and deter employer practices that violate the rights of numerous employees under the Labor Code.]]* **** That plaintiff and other employees might be able to bring individual claims for Labor Code violations in separate arbitrations does not serve the purpose of the PAGA, even if an individual clai
 
-**Query:** Do the comity concerns that bar federal judges from interfering with pending state criminal prosecutions also apply to enjoining ongoing non-criminal lawsuits in state court?
+**Query:** Why does forcing a California employee to arbitrate a Private Attorneys General Act claim solely for herself, rather than as a representative action, defeat the purpose of that statute?
 
-**Category:** civil-procedure
+**Category:** labor-employment
 
 **Agree or disagree:**
 
-## q-6055448
+## q-4346600
 
-**Citing sentence:** However, the Supreme Court noted that in cases where “a deprivation is justified but procedures are deficient, whatever distress a person feels may be attributable to the justified deprivation rather than to deficiencies in procedure.” Id. at 263
+**Citing sentence:** The California Court of Appeal has explained that “[a] trust beneficiary has no legal title or ownership interest in the trust assets,” and as such, in civil lawsuits, a trust beneficiary’s “right to sue is ordinarily limited to the enforcement of the trust, according to its terms.” Saks v. Damon Raike & Co., 7 Cal.App.4th 419, 427
 
 **Gold span in context** (the gold span is between `[[` and `]]`):
 
-istressing effect of defamation per se, a person may not even know that procedures were deficient until he enlists the aid of counsel to challenge a perceived substantive deprivation.
-Moreover, where [[a deprivation is justified but procedures are deficient, whatever distress a person feels may be attributable to the justified deprivation rather than to deficiencies in procedure.]] But as the Court of Appeals held, the injury caused by a justified deprivation, including distress, is not properly compensable under § 1983. This ambiguity in causation, which is absent in the case 
+neficiary of a trust generally is not the real party in interest and may not sue in the name of the trust. A trust beneficiary has no legal title or ownership interest in the trust assets; his or her [[right to sue is ordinarily limited to the enforcement of the trust, according to its terms.]] (Botsford v. Haskins & Sells (1978) 81 Cal.App.3d 780, 784 [146 Cal.Rptr. 752].) “[B]ecause an ordinary express trust is not an entity separate from its trustees, action may not be maintained in the 
 
-**Query:** In a section 1983 procedural due process case, why is it hard to presume emotional harm was caused by the lack of a hearing when the underlying suspension or loss was itself warranted?
+**Query:** Under California law, what kinds of claims may a person entitled to benefit from a trust bring in court, given that the trustee holds title?
+
+**Category:** commercial
+
+**Agree or disagree:**
+
+## q-4346641
+
+**Citing sentence:** In Johnson, the Supreme Court explained that the Fifth Amendment principles prohibiting vague or standardless criminal laws “apply not only to statutes defining elements of crimes, but also to statutes fixing sentences.” 135 S.Ct. at 2557
+
+**Gold span in context** (the gold span is between `[[` and `]]`):
+
+ttled rules of law," and a statute that flouts it "violates the first essential of due process." Connally v. General Constr. Co.,269 U.S. 385, 391, 46 S.Ct. 126, 70 L.Ed. 322 (1926). These principles [[apply not only to statutes defining elements of crimes, but also to statutes fixing sentences.]] United States v. Batchelder,442 U.S. 114, 123, 99 S.Ct. 2198, 60 L.Ed.2d 755 (1979).
+In Taylor v. United States,495 U.S. 575, 600, 110 S.Ct. 2143, 109 L.Ed.2d 607 (1990), this Court held that the Arm
+
+**Query:** Does the due process void-for-vagueness doctrine reach laws that set punishment, or only laws that define what conduct is criminal?
+
+**Category:** sentencing-postconviction
+
+**Agree or disagree:**
+
+## q-4347195
+
+**Citing sentence:** The new report would “translate[ ] mechanically into a new apportionment of Representatives without further need for exercise of policy judgment.” Id. at 462
+
+**Gold span in context** (the gold span is between `[[` and `]]`):
+
+ — say, a clerical, a mathematical, or a calculation error, in census data or in its transposition. And if that error is uncovered before new Representatives are actually selected, and its correction [[translates mechanically into a new apportionment of Representatives without further need for exercise of policy judgment]], such mechanical revision makes good sense. In such cases, the “certificate” previously sent would have turned out not to have been a proper or valid certificate, it being understood that these statu
+
+**Query:** When may a mistake in census figures found after the count be corrected so that House seats are reallocated automatically, with no discretionary decisions required?
+
+**Category:** regulatory
+
+**Agree or disagree:**
+
+## q-6055309
+
+**Citing sentence:** One recognized difference is that “[p]ersons who have been involuntarily committed are entitled to more considerate treatment and conditions of confinement than criminals whose conditions of confinement are designed to punish.” Youngberg v. Romeo, 457 U.S. 307, 321-22
+
+**Gold span in context** (the gold span is between `[[` and `]]`):
+
+certain that professional judgment in fact was exercised. It is not appropriate for the courts to specify which of several professionally acceptable choices should have been made.” 644 F. 2d, at 178. [[Persons who have been involuntarily committed are entitled to more considerate treatment and conditions of confinement than criminals whose conditions of confinement are designed to punish]]. Cf. Estelle v. Gamble, 429 U. S. 97, 104 (1976). At the same time, this standard is lower than the “compelling” or “substantial” necessity tests the Court of Appeals would require a State to meet to
+
+**Query:** How do the substantive due process rights of people civilly confined in state mental institutions compare with the protections owed to convicted prisoners?
 
 **Category:** constitutional
 
 **Agree or disagree:**
 
-## q-6055613
+## q-6055323
 
-**Citing sentence:** Because ORMC “submitted substantial evidence showing that the company established comprehensive polic[i]es and training procedures in an effort to comply with Title VII,” Zisumbo faces an uphill battle. Harsco, 475 F.3d at 1189
+**Citing sentence:** We ruled nonetheless that the facts alleged in the complaint must provide “at least minimal support for the proposition that the employer was motivated by discriminatory intent.” Id. at 311
 
 **Gold span in context** (the gold span is between `[[` and `]]`):
 
- Renner did not introduce sufficient evidence that the company, as opposed to Harsco Corporation’s managerial employees, failed to make good-faith efforts to comply with Title VII: Harsco Corporation [[submitted substantial evidence showing that the company established comprehensive polices and training procedures in an effort to comply with Title VII]]. In response, Ms. Renner alleges that her supervisors were not properly trained, but the only evidence she provides of that faulty training is the fact that her supervisors did not comply with the co
+iscrimination, what must be plausibly supported by facts alleged in the complaint is that the plaintiff is a member of a protected class, was qualified, suffered an adverse employment action, and has [[at least minimal support for the proposition that the employer was motivated by discriminatory intent.]] The facts alleged must give plausible support to the reduced requirements that arise under McDonnell Douglas in the initial phase of a Title VII litigation. The facts required by Iqbal to be alleged 
 
-**Query:** What kind of showing by a corporate employer about its anti-discrimination programs can defeat punitive damages for a manager's unlawful conduct under the good-faith defense?
+**Query:** After Iqbal, how much factual backing about the company's biased motive must a Title VII complaint contain to survive a motion to dismiss?
 
 **Category:** labor-employment
+
+**Agree or disagree:**
+
+## q-6055403
+
+**Citing sentence:** The federal Controlled Substances Act classifies marijuana as a Schedule I drug because of its “high potential for abuse, lack of any accepted medical use, and absence of any accepted safety for use in medically supervised treatment.” Gonzales v. Raich, 545 U.S. 1, 14
+
+**Gold span in context** (the gold span is between `[[` and `]]`):
+
+ the Assistant Secretary of HEW “that marihuana be retained within schedule I at least until the completion of certain studies now underway.” Schedule I drugs are categorized as such because of their [[high potential for abuse, lack of any accepted medical use, and absence of any accepted safety for use in medically supervised treatment.]] § 812(b)(1). These three factors, in varying gradations, are also used to categorize drugs in the other four schedules. For example, Schedule II substances also have a high potential for abuse which 
+
+**Query:** What three statutory criteria place a drug such as marijuana in the most restrictive category under the federal Controlled Substances Act?
+
+**Category:** regulatory
 
 **Agree or disagree:**
 
@@ -275,20 +290,6 @@ s that a signed, two-year prepayment penalty provision did actually exist at som
 **Query:** Can a trial court refuse a party's request to delay summary judgment for further discovery when the request rests only on conjecture about what discovery might reveal?
 
 **Category:** civil-procedure
-
-**Agree or disagree:**
-
-## q-6055879
-
-**Citing sentence:** In many cases, “it will be hard to distinguish a decision involving an unreasonable extension of a legal principle from a decision involving an unreasonable application of law to facts.” Williams, 529 U.S. at 408
-
-**Gold span in context** (the gold span is between `[[` and `]]`):
-
-se state-court decisions that involve an unreasonable application of a legal principle (or an unreasonable failure to apply a legal principle) to a new context. Indeed, on the one hand, in some cases [[it will be hard to distinguish a decision involving an unreasonable extension of a legal principle from a decision involving an unreasonable application of law to facts.]] On the other hand, in many of the same cases it will also be difficult to distinguish a decision involving an unreasonable extension of a legal principle from a decision that “arrives at a conclusion
-
-**Query:** Under AEDPA's section 2254(d)(1), how clear is the line between a state court wrongly stretching Supreme Court precedent to a new setting and misapplying that precedent to the case's circumstances?
-
-**Category:** sentencing-postconviction
 
 **Agree or disagree:**
 

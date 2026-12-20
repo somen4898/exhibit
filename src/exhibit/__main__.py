@@ -5,7 +5,8 @@ from exhibit.evaluate import METRICS, RETRIEVAL_METHODS, Config, evaluate, load_
 from exhibit.fetch import run_fetch
 from exhibit.gate import run_baseline
 from exhibit.golden import (
-    run_corpus_manifest, run_golden_set, run_overlap, run_record_review, run_review_sheet, run_spot_check,
+    run_corpus_manifest, run_golden_set, run_overlap, run_record_review, run_record_second_review, run_review_sheet,
+    run_second_review_sheet, run_spot_check,
 )
 from exhibit.mining import run_mine
 
@@ -76,10 +77,37 @@ def main(argv=None):
     record_command.add_argument("--out", default="golden/review.jsonl")
     record_command.set_defaults(run=run_record_review)
 
+    second_sheet_command = subcommands.add_parser(
+        "second-review-sheet", help="print one sheet for the second reviewer: queries and gold spans only")
+    second_sheet_command.add_argument("--candidates", default="golden/candidates.jsonl")
+    second_sheet_command.add_argument("--review", default="golden/review.jsonl")
+    second_sheet_command.add_argument("--categories", default="golden/categories.json")
+    second_sheet_command.add_argument("--corpus", required=True, help="directory of <opinion id>.txt files")
+    second_sheet_command.add_argument("--sheet", type=int, required=True, help="which sheet to print, from 1")
+    second_sheet_command.add_argument("--third", action="store_true",
+                                      help="the third review: the items the second rejected as fragments")
+    second_sheet_command.add_argument("--second-review", default="golden/review2.jsonl")
+    second_sheet_command.set_defaults(run=run_second_review_sheet)
+
+    second_record_command = subcommands.add_parser(
+        "record-second-review", help="read the second reviewer's answers into the second review record")
+    second_record_command.add_argument("--review", default="golden/review.jsonl")
+    second_record_command.add_argument("--categories", default="golden/categories.json")
+    second_record_command.add_argument("--answers", required=True, nargs="+", help="JSONL of the reviewer's answers")
+    second_record_command.add_argument("--reviewer", required=True, help="id of the model that did the second review")
+    second_record_command.add_argument("--third", action="store_true", help="record the third review")
+    second_record_command.add_argument("--second-review", default="golden/review2.jsonl")
+    second_record_command.add_argument("--out", help="default golden/review2.jsonl, or golden/review3.jsonl with --third")
+    second_record_command.set_defaults(run=run_record_second_review)
+
     golden_command = subcommands.add_parser("golden-set", help="write the golden set from the review record")
     golden_command.add_argument("--candidates", default="golden/candidates.jsonl")
     golden_command.add_argument("--review", default="golden/review.jsonl")
     golden_command.add_argument("--categories", default="golden/categories.json")
+    golden_command.add_argument("--second-review", default="golden/review2.jsonl")
+    golden_command.add_argument("--third-review", default="golden/review3.jsonl")
+    golden_command.add_argument("--manifest", default="golden/corpus_manifest.json",
+                                help="corpus manifest: top up only with items whose cited opinion it lists")
     golden_command.add_argument("--out", default="golden/golden_set.jsonl")
     golden_command.set_defaults(run=run_golden_set)
 
