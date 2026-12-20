@@ -101,6 +101,9 @@ _Avoid_: reference, snapshot
 The automatic check that fails a pull request when recall@10 over the whole golden set drops by more than one point from the baseline. It is a tripwire for regressions, not evidence that one config is better than another.
 _Avoid_: guard, regression test, threshold
 
+**Decoy**:
+A query deliberately paired with another item's gold span and hidden in a review sheet, to check that the reviewer rejects a mismatch.
+
 **Oracle run**:
 A scoring run fed the gold spans themselves, which must score near 100% and proves the scoring works.
 

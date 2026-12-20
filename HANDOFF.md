@@ -60,6 +60,18 @@ Design is finished and approved (2026-12-19). The build is under way, one ticket
 - Branch protection on `main` (set by the orchestrator, 2026-12-20): the `gate` check is required; admins are not enforced, so the orchestrator can still push HANDOFF, glossary and ADR edits. A pull request that changes the golden set must refresh the baseline with `exhibit baseline` in the same pull request or the gate fails, by design.
 - Observation, cause not established: keyword recall@10 moves a lot with chunk size on v1 (0.1250 at 500, 0.2667 at 1000, 0.6917 at 4000). Gold spans are short (median 129 characters), so this is probably larger chunks carrying more context words for paraphrased queries, the effect the fixed 10,000-character budget in ticket 07 exists to control. Tickets 07 and 09 must report it, not explain it away.
 
+**Ticket 03b (no issue, PR #18, merged 2026-12-20): strict later reviews, golden set v2.** Asked for by the owner because the first review looked lenient. 86 tests.
+
+- **Golden set v2 is the current set: 112 golden items, `"version": 2`, 66 tuning and 46 held-out.** It is v1's 120 minus 8; survivors keep id, query, category, split and gold spans. No top-up. Everything above that says 120 items or v1 numbers describes v1.
+- Second review (`golden/review2.jsonl`): `claude-opus-5-5`, fresh context, limited context (only the query and the gold span marked in 200 characters of context each side; no citing sentence, case names, category or earlier decisions). Of 151 items: 70 kept, 76 fragment, 4 not-answered, 1 leak. 10 of 10 hidden decoys (mismatched query and span) rejected.
+- Third review (`golden/review3.jsonl`): the 76 fragment items again, same reviewer and context, judged on whether the complete sentence or sentences containing the gold span answer the query: 72 kept, 4 not-answered. 8 of 8 decoys rejected.
+- Keep rule (orchestrator decision): a golden item is kept when the passage at its gold span answers the query; the gold span itself may be a fragment of that passage, because it is a verbatim mined quote and only marks the location. Gold spans were not changed.
+- Removed from v1: q-4340862, q-4341952, q-4346837, q-4347070 (not answered), q-4346328 (leak), q-4340165, q-4342018, q-6055613 (not answered on the containing sentence).
+- Items carry `reviewer`, `second_review` (kept or fragment), `second_reviewer`, and for fragment items `third_review` and `third_reviewer`. Formats are in `golden/README.md`.
+- Baseline refreshed for v2: keyword at chunk size 1000, recall@10 0.2679, MRR@10 0.1178, nDCG@10 0.1527 over 112 queries. One point of recall is 1.12 queries. Median word overlap 0.0572. Corpus manifest and its hash are unchanged, so cached embeddings stay valid.
+- Caveats to carry into the README: 58 items passed the harder test (span alone) and 54 the easier one (containing sentence); second-review sheets differed in strictness (kept share 6 of 22 to 15 of 22); decoys only prove the reviewer catches a gross mismatch; all three reviewers and the drafter are Claude models.
+- `docs/spot-check-20.md` was regenerated from v2 (20 seeded items). Its instruction says "if the gold span answers the query"; under the keep rule read that as "the sentence containing the marked text answers the query". Still not done by the owner.
+
 ## How to work
 
 The build is run from Paradev. The repo is the Paradev project `exhibit` (project id `4b5a664b-6579-464c-9216-41ae16263c7b`).
