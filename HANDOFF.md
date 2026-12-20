@@ -150,9 +150,16 @@ The repo owner, who is not a lawyer, read all 20 items of `docs/spot-check-20.md
 - All 112 queries are now cached for the 4 reranked configs (`rerank-e37da7c4effab6db.json`).
 - Also fixed: `exhibit corpus-manifest` reproduces the committed manifest from golden set v3 (test with marker `data`); a flaky timing assertion in `tests/test_report.py`.
 
-### Next
+### Ticket 12: README (merged, PR #27)
 
-- Ticket 12 (README), then `/retro`.
+- README rewritten for a five-minute reader; the old per-command detail moved to `docs/reference.md`. `tests/test_readme.py` fails when a number in a marked `<!-- numbers: file -->` block is not in the committed file it names (it cannot tell that a number in prose is attached to the right config). `golden/mining_funnel.txt` holds the funnel numbers.
+- The worker followed the README in a fresh clone: cold for tests, the corpus fetch (8 min 45 s), the CI gate, the keyword row and the bge-small row; the other six rows from the shared caches.
+- Eight quotes in `docs/research/` were corrected against their live pages; the 13 from the Find Case Law site were not fetched.
+
+### State: all twelve tickets are merged (2026-12-20)
+
+- Open on purpose: pull request #26, the red gate demonstration. Never merge, close or push to it.
+- Left: `/retro`. Optional, only if the owner asks: rewriting git history to remove an old attribution line from the project brief (destructive, needs a force-push).
 - Prompts are in `.scratch/prompts/` on the main checkout (git-ignored).
 
 ## How to work
