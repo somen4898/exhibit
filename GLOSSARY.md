@@ -82,7 +82,7 @@ A contiguous piece of one opinion that the search can return, carrying its own s
 _Avoid_: passage, segment, split
 
 **Config**:
-One complete search setup: chunk size, retrieval method, and whether results are reranked.
+One complete search setup: chunk size, retrieval method, the embedding model when retrieval is dense, and whether results are reranked.
 _Avoid_: pipeline, variant, system, model
 
 **Relevant**:

@@ -28,6 +28,35 @@ It prints recall@10, MRR@10 and nDCG@10 for each query and over all queries. `--
 - **Relevance**: a chunk is relevant if it contains at least half of the characters of any of the query's gold spans.
 - **Scoring**: a query's gold spans are alternatives, so one relevant chunk in the top 10 is enough. recall@10 is 1 or 0, MRR@10 is 1 / rank of the first relevant chunk, and nDCG@10 is 1 / log2(rank + 1) of that same chunk.
 
+## Dense retrieval
+
+`--retrieval dense` embeds every chunk with a local model and ranks all of them by exact cosine similarity in NumPy: no vector database and no approximate search. Ties are broken by chunk id. It needs `sentence-transformers`, which a plain `uv sync` leaves out because it brings in torch:
+
+```
+uv sync --extra dense
+uv run exhibit evaluate --corpus DATA/opinions --manifest golden/corpus_manifest.json --golden-set golden/golden_set.jsonl \
+    --split tuning --retrieval dense --embedding-model BAAI/bge-small-en-v1.5 --cache-dir DATA/index
+```
+
+| Embedding model | Query prefix | Chunk prefix | Input limit |
+|---|---|---|---|
+| `BAAI/bge-small-en-v1.5` | `Represent this sentence for searching relevant passages: ` | none | 512 tokens |
+| `freelawproject/modernbert-embed-base_finetune_512` | `search_query: ` | `search_document: ` | 8,192 tokens |
+
+- **Prefixes**: both models ship with empty default prompts, so the prefixes on their model cards are passed explicitly.
+- **Cache**: chunk embeddings are computed once and kept in `--cache-dir` (default `data/index`) as `<key>.npz`. The key is a hash of the corpus (each opinion's id and the sha256 of its stored text, the same checksums the corpus manifest records), chunk size, overlap, embedding model, both prefixes, the input limit and the device. A second run of the same config reuses the file and prints the same bytes.
+- **Input limit**: every run prints how many chunks are longer than the model's input limit. Those chunks are truncated to the limit, and the line says so.
+- **Device**: `--device cpu` or `mps`; by default MPS on Apple Silicon and CPU elsewhere. Embeddings differ slightly between devices (at most 4e-7 per value for bge-small), so each device has its own cache. For bge-small the top 10 chunks were the same, in the same order, on MPS and CPU for all 66 tuning queries.
+- **`--split tuning`** scores only the tuning split. The held-out split is not scored for dense configs until the final table.
+
+Tuning split of golden set v2 (66 queries), chunk size 1000 (56,603 chunks), on an Apple Silicon laptop. One query is 1.5 points of recall here, and these numbers pick no winner:
+
+| Retrieval | recall@10 | MRR@10 | nDCG@10 | Embedding build | Cached run | Cache file | Chunks over the limit |
+|---|---|---|---|---|---|---|---|
+| keyword | 0.3182 | 0.1308 | 0.1738 | | | | |
+| dense, `BAAI/bge-small-en-v1.5` | 0.4545 | 0.1812 | 0.2461 | 297 s on MPS, 1,055 s on CPU | 4 s | 87 MB | 4 of 56,603, truncated |
+| dense, `freelawproject/modernbert-embed-base_finetune_512` | 0.5303 | 0.2103 | 0.2863 | 1,418 s on MPS | 4 s | 174 MB | 0 of 56,603 |
+
 ## The baseline and the gate
 
 The baseline (`golden/baseline.json`) is the committed scores of the gate config (`golden/gate_config.json`, keyword search at chunk size 1000 for now) over the whole golden set: the golden set version, the corpus manifest hash, the config, the aggregates, and each query's metrics and the rank of its first relevant chunk. Only this command writes it, and its output is committed in the same pull request as the change that moved the numbers:

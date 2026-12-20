@@ -10,6 +10,12 @@ dependencies = [
     "pystemmer>=3.2.1",
 ]
 
+[project.optional-dependencies]
+# Dense retrieval only. Not installed by a plain `uv sync`, because it brings in torch.
+dense = [
+    "sentence-transformers>=6.3.0",
+]
+
 [project.scripts]
 exhibit = "exhibit.__main__:main"
 

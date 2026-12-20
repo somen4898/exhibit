@@ -1,6 +1,7 @@
 import argparse
 from pathlib import Path
 
+from exhibit.dense import MODELS, load_embedder
 from exhibit.evaluate import METRICS, RETRIEVAL_METHODS, Config, evaluate, load_corpus, load_golden_set
 from exhibit.fetch import run_fetch
 from exhibit.gate import run_baseline
@@ -12,9 +13,18 @@ from exhibit.mining import run_mine
 
 
 def run_evaluate(args):
-    config = Config(chunk_size=args.chunk_size, retrieval=args.retrieval)
-    result = evaluate(config, load_golden_set(args.golden_set), load_corpus(args.corpus, args.manifest))
+    config = Config(chunk_size=args.chunk_size, retrieval=args.retrieval, embedding_model=args.embedding_model)
+    golden_set = load_golden_set(args.golden_set)
+    if args.split:
+        golden_set = [item for item in golden_set if item.get("split") == args.split]
+    embedder = load_embedder(args.embedding_model, args.device) if args.retrieval == "dense" else None
+    result = evaluate(config, golden_set, load_corpus(args.corpus, args.manifest), embedder, args.cache_dir)
     print("config:", " ".join(f"{key}={value}" for key, value in result["config"].items()))
+    if "dense" in result:
+        dense = result["dense"]
+        print(f"embeddings: key={dense['cache_key']} device={dense['device']} chunks={dense['chunks']};",
+              f"{dense['over_limit']} chunks are over the model's input limit of {dense['max_tokens']} tokens"
+              + (" and were truncated to it" if dense["over_limit"] else ""))
     rows = [("query", "category", *METRICS)]
     for query in result["queries"]:
         rows.append((query["id"], query["category"], *(f"{query[m]:.4f}" for m in METRICS)))
@@ -35,6 +45,10 @@ def main(argv=None):
     evaluate_command.add_argument("--manifest", help="corpus manifest: load only the opinions it lists")
     evaluate_command.add_argument("--chunk-size", type=int, default=1000, help="characters per chunk")
     evaluate_command.add_argument("--retrieval", choices=RETRIEVAL_METHODS, default="keyword")
+    evaluate_command.add_argument("--embedding-model", choices=MODELS, help="the model of --retrieval dense")
+    evaluate_command.add_argument("--device", help="where the model runs, e.g. cpu or mps (default: mps if present)")
+    evaluate_command.add_argument("--cache-dir", default="data/index", help="where chunk embeddings are kept")
+    evaluate_command.add_argument("--split", choices=("tuning", "held-out"), help="score only this split")
     evaluate_command.set_defaults(run=run_evaluate)
 
     baseline_command = subcommands.add_parser("baseline", help="evaluate the gate config and write the baseline")
@@ -130,6 +144,8 @@ def main(argv=None):
     spot_command.set_defaults(run=run_spot_check)
 
     args = parser.parse_args(argv)
+    if args.command == "evaluate" and (args.retrieval == "dense") != bool(args.embedding_model):
+        parser.error("--retrieval dense and --embedding-model go together")
     args.run(args)
 
 

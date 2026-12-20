@@ -6,11 +6,12 @@ from pathlib import Path
 from statistics import fmean
 from typing import NamedTuple
 
+from exhibit.dense import dense_search, load_embedder
 from exhibit.keyword import keyword_search
 
 K = 10
 METRICS = ("recall@10", "mrr@10", "ndcg@10")
-RETRIEVAL_METHODS = ("keyword", "oracle", "null")
+RETRIEVAL_METHODS = ("keyword", "dense", "oracle", "null")
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,7 @@ class Config:
     chunk_size: int
     retrieval: str  # one of RETRIEVAL_METHODS
     chunk_overlap: float = 0.15
+    embedding_model: str | None = None  # dense retrieval only: one of exhibit.dense.MODELS
 
 
 class Chunk(NamedTuple):
@@ -88,8 +90,12 @@ def score(relevant_flags):
     return {"recall@10": 1.0, "mrr@10": 1 / rank, "ndcg@10": 1 / log2(rank + 1)}
 
 
-def evaluate(config, golden_set, corpus):
-    """Score a config against a golden set; return per-query results and aggregates."""
+def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index"):
+    """Score a config against a golden set; return per-query results and aggregates.
+
+    A dense config keeps its chunk embeddings in `cache_dir` and loads its
+    model unless an `embedder` is passed.
+    """
     if not golden_set:
         raise ValueError("the golden set is empty")
     for item in golden_set:
@@ -98,6 +104,7 @@ def evaluate(config, golden_set, corpus):
             if not 0 <= span["start"] < span["end"] <= len(text):
                 raise ValueError(f"golden item {item['id']}: gold span {span} is not in the corpus")
 
+    dense_report = None
     # search(golden item) -> ranked chunks
     if config.retrieval == "oracle":  # fed the gold spans themselves; must score 1.0
         def search(item):
@@ -108,6 +115,10 @@ def evaluate(config, golden_set, corpus):
         if config.retrieval == "keyword":
             bm25 = keyword_search([chunk.text for chunk in chunks])
             search = lambda item: [chunks[i] for i in bm25(item["query"], K)]
+        elif config.retrieval == "dense":
+            embedder = embedder or load_embedder(config.embedding_model)
+            nearest, dense_report = dense_search(config, corpus, chunks, embedder, cache_dir)
+            search = lambda item: [chunks[i] for i in nearest(item["query"], K)]
         elif config.retrieval == "null":  # returns nothing; must score 0.0
             search = lambda item: []
         else:
@@ -135,4 +146,12 @@ def evaluate(config, golden_set, corpus):
     aggregates = {"queries": len(queries)}
     for metric in METRICS:
         aggregates[metric] = fmean(query[metric] for query in queries)
-    return {"config": asdict(config), "aggregates": aggregates, "queries": queries}
+    # A field that does not apply to the config (None) is left out.
+    result = {
+        "config": {key: value for key, value in asdict(config).items() if value is not None},
+        "aggregates": aggregates,
+        "queries": queries,
+    }
+    if dense_report:
+        result["dense"] = dense_report
+    return result
