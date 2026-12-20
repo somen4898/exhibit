@@ -1,5 +1,6 @@
 """The paired comparison on hand-made result sets, and the ladder report on the fixture corpus."""
 
+import re
 from pathlib import Path
 
 import numpy as np
@@ -128,9 +129,10 @@ def test_a_second_run_changes_nothing_above_the_timing_section(tmp_path):
     deterministic, timing = first.split("## Timing")
     assert second.split("## Timing")[0] == deterministic
     assert "## Timing" not in timing  # it is the last section
-    assert "| null run | 0.0 ms |  | no index |" in timing
+    # Measured times are matched by shape, never by value: a slow machine does not measure 0.0 ms.
+    assert re.search(r"\| null run \| \d+\.\d ms \|  \| no index \|", timing)
     assert " s (built in this run) |" in timing
-    assert "| dense, fake | 0.0 ms |  | embeddings 0 s (recorded when they were built and cached) |" in timing
+    assert re.search(r"\| dense, fake \| \d+\.\d ms \|  \| embeddings \d+ s \(recorded when they were built and cached\) \|", timing)
     assert "s per query (recorded when they were scored)" in timing
 
 
@@ -140,7 +142,8 @@ def test_embeddings_cached_before_build_times_were_stored_are_reported_as_cached
     with np.load(cache) as cached:
         np.savez(cache, vectors=cached["vectors"], over_limit=cached["over_limit"])
 
-    assert "| dense, fake | 0.0 ms |  | embeddings cached; the build time was not recorded |" in write_report(tmp_path)
+    assert re.search(r"\| dense, fake \| \d+\.\d ms \|  \| embeddings cached; the build time was not recorded \|",
+                     write_report(tmp_path))
 
 
 def test_a_golden_set_of_mixed_versions_is_rejected(tmp_path):
