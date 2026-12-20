@@ -9,6 +9,7 @@ Layout of the data directory:
 import hashlib
 import json
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -16,15 +17,22 @@ from pathlib import Path
 from exhibit.citations import find_candidates
 
 SOURCE = "https://static.case.law"
-USER_AGENT = "exhibit-fetch/0.1"
+USER_AGENT = "corpus-fetch/0.1"
 PAUSE = 0.25  # seconds before every request
 
 
 def http_get(url):
-    time.sleep(PAUSE)
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read()
+    for wait in (PAUSE, 10, 60):
+        time.sleep(wait)
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.read()
+        except urllib.error.HTTPError:
+            raise  # the source answered: asking again will not change it
+        except OSError as error:  # a dropped connection or a timeout: wait longer and ask again
+            dropped = error
+    raise dropped
 
 
 def cached(data_dir, source_path, get=None):
@@ -47,23 +55,29 @@ def source_file(case_path, kind):
     return f"/{reporter}/{volume}/{'cases' if kind == 'json' else 'html'}/{name}.{kind}"
 
 
+def source_opinion(data_dir, case_path, get=None):
+    """The opinion at a `case_paths` entry, as the source publishes it."""
+    return json.loads(cached(data_dir, source_file(case_path, "json"), get).read_bytes())
+
+
 def citing_opinions(data_dir, volumes, get=None):
     """Yield every federal court of appeals opinion in F.3d volumes first to last."""
     for volume in range(volumes[0], volumes[1] + 1):
         with zipfile.ZipFile(cached(data_dir, f"/f3d/{volume}.zip", get)) as archive:
             for name in sorted(archive.namelist()):
                 if name.startswith("json/"):
-                    case = json.loads(archive.read(name))
-                    if case["court"]["name"].startswith("United States Court of Appeals"):
-                        yield case
+                    opinion = json.loads(archive.read(name))
+                    if opinion["court"]["name"].startswith("United States Court of Appeals"):
+                        yield opinion
 
 
-def stored_text(case):
-    return "\n".join(opinion["text"] for opinion in case["casebody"]["opinions"])
+def stored_text(opinion):
+    """The one text every offset refers to: the majority, concurrences and dissents joined in order."""
+    return "\n".join(part["text"] for part in opinion["casebody"]["opinions"])
 
 
-def opinion_id(manifest, case, case_path):
-    """The id `case` is stored under, or None if it is not stored.
+def opinion_id(manifest, opinion, case_path):
+    """The id `opinion` is stored under, or None if it is not stored.
 
     The source gives one opinion a different case id under each parallel
     reporter, so a file is also the same opinion as a stored one when they
@@ -71,9 +85,9 @@ def opinion_id(manifest, case, case_path):
     in one volume that share a citation are different opinions that start
     on the same page.)
     """
-    if str(case["id"]) in manifest:
-        return str(case["id"])
-    cites = {citation["cite"] for citation in case["citations"]}
+    if str(opinion["id"]) in manifest:
+        return str(opinion["id"])
+    cites = {citation["cite"] for citation in opinion["citations"]}
     volume = case_path.rsplit("/", 1)[0]
     for stored_id, entry in manifest.items():
         if entry["path"].rsplit("/", 1)[0] != volume and not cites.isdisjoint(entry["cites"]):
@@ -100,31 +114,34 @@ def fetch(data_dir, manifest_path, volumes=None, get=http_get):
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     if volumes:
         case_paths = set()
-        for case in citing_opinions(data_dir, volumes, counted):
-            for candidate in find_candidates(case):
+        for citing in citing_opinions(data_dir, volumes, counted):
+            for candidate in find_candidates(citing):
                 case_paths.update(candidate["case_paths"])
         for case_path in sorted(case_paths):
-            case = json.loads(cached(data_dir, source_file(case_path, "json"), counted).read_bytes())
+            opinion = source_opinion(data_dir, case_path, counted)
             cached(data_dir, source_file(case_path, "html"), counted)  # page labels, for the pin cite check
-            if opinion_id(manifest, case, case_path) is None:
-                manifest[str(case["id"])] = {
+            if opinion_id(manifest, opinion, case_path) is None:
+                manifest[str(opinion["id"])] = {
                     "path": case_path,
-                    "sha256": hashlib.sha256(stored_text(case).encode()).hexdigest(),
-                    "cites": [citation["cite"] for citation in case["citations"]],
+                    "sha256": hashlib.sha256(stored_text(opinion).encode()).hexdigest(),
+                    "cites": [citation["cite"] for citation in opinion["citations"]],
                 }
         manifest_path.write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
 
     (data_dir / "opinions").mkdir(parents=True, exist_ok=True)
     for stored_id, entry in manifest.items():
         stored = data_dir / "opinions" / f"{stored_id}.txt"
-        if not stored.exists():
-            case = json.loads(cached(data_dir, source_file(entry["path"], "json"), counted).read_bytes())
-            stored.write_bytes(stored_text(case).encode())
-        if hashlib.sha256(stored.read_bytes()).hexdigest() != entry["sha256"]:
+        if stored.exists():
+            text = stored.read_bytes()
+        else:
+            text = stored_text(source_opinion(data_dir, entry["path"], counted)).encode()
+        if hashlib.sha256(text).hexdigest() != entry["sha256"]:
             raise SystemExit(
                 f"checksum mismatch for opinion {stored_id} ({entry['path']}): "
-                f"{stored} does not match the sha256 in {manifest_path}"
+                f"the text for {stored} does not match the sha256 in {manifest_path}"
             )
+        if not stored.exists():
+            stored.write_bytes(text)
     return len(downloads)
 
 

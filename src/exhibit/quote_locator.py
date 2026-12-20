@@ -55,10 +55,6 @@ def locate_quote(quote, text):
     dash variants, bracketed alterations and ellipses. Returns None when the
     quote is absent or matches more than once.
     """
-    exact = text.count(quote)
-    if exact:
-        start = text.find(quote)
-        return (start, start + len(quote)) if exact == 1 else None
     pattern = _pattern(quote)
     if pattern is None:
         return None
@@ -66,4 +62,7 @@ def locate_quote(quote, text):
     matches = list(itertools.islice(pattern.finditer(norm), 2))
     if len(matches) != 1:
         return None
+    exact = text.find(quote)
+    if exact >= 0:  # keeps the quote's own closing punctuation in the span
+        return exact, exact + len(quote)
     return offsets[matches[0].start()], offsets[matches[0].end() - 1] + 1

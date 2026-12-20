@@ -31,7 +31,8 @@ def test_short_form_and_id_citations_resolve_to_the_cited_opinion():
         f"First, “{QUOTE}.” Strickland, 466 U.S. at 688. "
         f"Second, “{OTHER}.” Id. at 690. "
         f'Third, "{QUOTE}." Smith, 500 F.3d at 107. '
-        f"Fourth, see Strickland v. Washington, 466 U.S. 668 (1984). “{OTHER}.” Id. at 691."
+        f"Fourth, see Strickland v. Washington, 466 U.S. 668 (1984). “{OTHER}.” Id. at 691. "
+        f"Fifth, “{QUOTE}.” Strickland v. Washington, 466 U.S. 668, 687, 500 F.3d 100, 105. “{OTHER}.” Id. at 689."
     )
     candidates = find_candidates(citing_opinion(text))
     found = [(c["case_paths"], c["pin_cite"]) for c in candidates]
@@ -40,6 +41,8 @@ def test_short_form_and_id_citations_resolve_to_the_cited_opinion():
         (["/us/466/0668-01"], 690),
         (["/f3d/500/0100-01"], 107),
         (["/us/466/0668-01"], 691),
+        (["/us/466/0668-01"], 687),
+        (["/us/466/0668-01"], 689),  # Id. after a parallel citation keeps the first reporter's pages
     ]
 
 
@@ -57,5 +60,11 @@ def test_not_a_candidate():
     no_pin_cite = f"“{QUOTE}.” Strickland v. Washington, 466 U.S. 668 (1984)."
     no_citation = f"The statute says “{QUOTE}.” That is plain."
     not_in_the_source = f"“{QUOTE}.” Old v. Case, 12 P.2d 34, 36 (Cal. 1932)."
-    for text in (short, no_pin_cite, no_citation, not_in_the_source):
+    id_to_an_opinion_not_in_the_source = f"See Strickland, 466 U.S. at 687; Old v. Case, 12 P.2d 34, 36. “{QUOTE}.” Id. at 37."
+    cites_a_later_quote = f"“{QUOTE}.” But “another view” exists. Strickland, 466 U.S. at 687."
+    # 500 is the volume of a parallel citation, not a pin cite.
+    parallel_citation = f"“{QUOTE}.” Strickland v. Washington, 466 U.S. 668, 500 F.3d 100 (1984)."
+    for text in (
+        parallel_citation, short, no_pin_cite, no_citation, not_in_the_source, id_to_an_opinion_not_in_the_source, cites_a_later_quote
+    ):
         assert find_candidates(citing_opinion(text)) == []

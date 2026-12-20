@@ -8,7 +8,7 @@ import random
 from pathlib import Path
 
 from exhibit.citations import find_candidates
-from exhibit.fetch import cached, citing_opinions, opinion_id, source_file
+from exhibit.fetch import cached, citing_opinions, opinion_id, source_file, source_opinion, stored_text
 from exhibit.quote_locator import locate_quote
 
 SEED = 0
@@ -16,11 +16,11 @@ SAMPLE = 200
 CONTEXT = 200
 RECORDED = (
     "citing_opinion", "citing_cite", "court", "citing_sentence", "quote", "cited_opinion", "cited_cite",
-    "pin_cite", "start", "end", "context_before", "context_after",
+    "pin_cite", "pin_cite_end", "start", "end", "context_before", "context_after",
 )
 
 
-def _letters(text):
+def _alnum(text):
     return "".join(ch.lower() for ch in text if ch.isalnum())
 
 
@@ -33,7 +33,7 @@ class _Pages(html.parser.HTMLParser):
 
     def __init__(self, first_page):
         super().__init__()
-        self.text, self.length, self.in_label = [], 0, False
+        self.text, self.length, self.in_label, self.asides = [], 0, False, []
         self.pages = [(0, first_page)]  # (position in the text, page from there on)
 
     def handle_starttag(self, tag, attrs):
@@ -41,19 +41,20 @@ class _Pages(html.parser.HTMLParser):
         if tag == "a" and "page-label" in classes:
             self.pages.append((self.length, dict(attrs).get("data-label")))
             self.in_label = True
-        elif tag == "aside" and "footnote" in classes:
-            self.resume = self.pages[-1][1]
-            self.pages.append((self.length, None))
+        elif tag == "aside":
+            self.asides.append(self.pages[-1][1])  # the page to go back to when it closes
+            if "footnote" in classes:
+                self.pages.append((self.length, None))
 
     def handle_endtag(self, tag):
         if tag == "a":
             self.in_label = False
-        elif tag == "aside":
-            self.pages.append((self.length, self.resume))
+        elif tag == "aside" and self.asides:
+            self.pages.append((self.length, self.asides.pop()))
 
     def handle_data(self, data):
         if not self.in_label:
-            data = _letters(data)
+            data = _alnum(data)
             self.text.append(data)
             self.length += len(data)
 
@@ -68,7 +69,7 @@ def _pages(html_path, first_page):
 def pages_of(passage, html_path, first_page):
     """Return the (first, last) page `passage` is printed on, or None if that is unknown."""
     text, pages = _pages(html_path, first_page)
-    passage = _letters(passage)
+    passage = _alnum(passage)
     at = text.find(passage)
     if at < 0:
         return None
@@ -98,31 +99,40 @@ def mine(data_dir, volumes):
 
     @functools.cache
     def cited_opinion(case_path):
-        case = json.loads(cached(data_dir, source_file(case_path, "json")).read_bytes())
-        stored_id = opinion_id(manifest, case, case_path)
+        cited = source_opinion(data_dir, case_path)
+        stored_id = opinion_id(manifest, cited, case_path)
         text = (data_dir / "opinions" / f"{stored_id}.txt").read_bytes().decode("utf-8")
-        return stored_id, text, case
+        return stored_id, text, cited
 
     for citing in citing_opinions(data_dir, volumes):
         court = citing["court"]["name_abbreviation"]
         courts[court] += 1
         for candidate in find_candidates(citing):
             candidate |= {
-                "citing_opinion": citing["id"], "citing_cite": citing["citations"][0]["cite"], "court": court,
+                "citing_opinion": str(citing["id"]), "citing_cite": citing["citations"][0]["cite"], "court": court,
             }
             candidates.append(candidate)
             # Several opinions can start on the cited page: keep the one that holds the quote.
             for case_path in candidate["case_paths"]:
-                stored_id, text, case = cited_opinion(case_path)
+                stored_id, text, cited = cited_opinion(case_path)
                 span = locate_quote(candidate["quote"], text)
                 if span:
                     break
             else:
                 continue
             start, end = span
-            pages = pages_of(text[start:end], cached(data_dir, source_file(case_path, "html")), case["first_page"])
+            passage = text[start:end]
+            if stored_id != str(cited["id"]):
+                # Stored from a parallel reporter. The pin cite counts pages in the reporter
+                # cited, so find the passage again in that reporter's own text.
+                own_text = stored_text(cited)
+                own = locate_quote(candidate["quote"], own_text)
+                passage = own and own_text[own[0]:own[1]]
+            pages = passage and pages_of(
+                passage, cached(data_dir, source_file(case_path, "html")), cited["first_page"]
+            )
             candidate |= {
-                "cited_opinion": stored_id, "cited_cite": case["citations"][0]["cite"],
+                "cited_opinion": stored_id, "cited_cite": cited["citations"][0]["cite"],
                 "start": start, "end": end,
                 "context_before": text[max(0, start - CONTEXT):start], "context_after": text[end:end + CONTEXT],
                 "on_page": bool(pages)

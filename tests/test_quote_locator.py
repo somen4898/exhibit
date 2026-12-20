@@ -42,6 +42,8 @@ def test_differing_quote_characters_dashes_and_whitespace():
 def test_quote_that_appears_twice_returns_nothing():
     assert locate_quote("The standard is settled.", OPINION) is None
     assert locate_quote("The standard is [well] settled", OPINION) is None
+    # Once exactly and once with a line break in it is still twice.
+    assert locate_quote("is old. The rule", "The rule is old. The rule is old.\nThe rule") is None
 
 
 def test_absent_quote_returns_nothing():
