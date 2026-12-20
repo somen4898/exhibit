@@ -4,9 +4,13 @@ A fake embedder and a fake reranker stand in for the models, so no test
 downloads one or touches the network. Every opinion here is one chunk.
 """
 
+import sys
+
 import numpy as np
+import pytest
 
 from exhibit.evaluate import Config, evaluate
+from exhibit.rerank import load_reranker
 
 # Keyword search for "anchor" ranks by how often the word appears: a, b, c. Opinion d is not returned.
 CORPUS = {
@@ -131,17 +135,19 @@ def test_chunks_the_reranker_scores_equally_are_ranked_by_chunk_id(tmp_path):
 
 
 def test_reranker_sees_the_top_50_and_the_results_are_its_top_10(tmp_path):
-    # 60 opinions that say "anchor" once each, so keyword search ranks them by
-    # chunk id: o00 to o59. The reranker prefers the higher number.
-    corpus = {f"o{number:02d}": f"anchor {number}" for number in range(60)}
+    # 60 opinions, o10 to o69, each saying "anchor" once and then its own
+    # number, so keyword search scores them equally and ranks them by chunk id.
+    # The reranker prefers the higher number.
+    corpus = {f"o{number}": f"anchor {number}" for number in range(10, 70)}
     golden_set = [
-        {"id": "q", "query": "anchor", "category": "x", "gold_spans": [{"opinion_id": "o59", "start": 0, "end": 9}]}
+        {"id": "q", "query": "anchor", "category": "x", "gold_spans": [{"opinion_id": "o69", "start": 0, "end": 9}]}
     ]
+    assert ranked(evaluate(KEYWORD, golden_set, corpus)) == [f"o{number}" for number in range(10, 20)]
 
     result = evaluate(RERANKED, golden_set, corpus, reranker=NumberReranker(), cache_dir=tmp_path)
 
-    # o50 to o59 are outside the top 50, so the best the reranker saw is o49.
-    assert ranked(result) == [f"o{number}" for number in range(49, 39, -1)]
+    # o60 to o69 are outside the top 50, so the best the reranker saw is o59.
+    assert ranked(result) == [f"o{number}" for number in range(59, 49, -1)]
     assert result["rerank"]["pairs"] == 50
     assert result["queries"][0]["recall@10"] == 0.0
 
@@ -174,14 +180,18 @@ def test_what_changes_a_reranker_score_changes_where_it_is_cached(tmp_path):
     assert len(list(tmp_path.iterdir())) == len(keys)
 
 
-def test_a_score_cached_for_one_query_is_not_used_for_another(tmp_path):
-    other_query = [{**GOLDEN_SET[0], "id": "q2", "query": "anchor rope"}]
+def test_scores_cached_for_one_query_and_list_of_chunks_are_not_used_for_another(tmp_path):
     evaluate(RERANKED, GOLDEN_SET, CORPUS, reranker=RopeReranker(), cache_dir=tmp_path)
 
-    reranker = RopeReranker()
-    evaluate(RERANKED, other_query, CORPUS, reranker=reranker, cache_dir=tmp_path)
+    other_query, same_query = RopeReranker(), RopeReranker()
+    evaluate(RERANKED, [{**GOLDEN_SET[0], "query": "anchor rope"}], CORPUS, reranker=other_query, cache_dir=tmp_path)
+    # Dense search returns d as well, and a score can depend on what is scored with it.
+    dense = Config(chunk_size=1000, retrieval="dense", embedding_model="fake", reranker="fake")
+    embedder = FixedEmbedder({"d": (1, 0), "c": (0.8, 0.6), "b": (0.6, 0.8), "a": (0, 1)})
+    evaluate(dense, GOLDEN_SET, CORPUS, embedder=embedder, reranker=same_query, cache_dir=tmp_path)
 
-    assert reranker.scored == [3]
+    assert other_query.scored == [3]
+    assert same_query.scored == [4]
 
 
 def test_pairs_over_the_rerankers_input_limit_are_counted_on_the_first_run_and_on_a_cached_one(tmp_path):
@@ -193,3 +203,14 @@ def test_pairs_over_the_rerankers_input_limit_are_counted_on_the_first_run_and_o
 
     roomy = evaluate(RERANKED, GOLDEN_SET, CORPUS, reranker=RopeReranker(max_tokens=5), cache_dir=tmp_path)
     assert roomy["rerank"]["over_limit"] == 0
+
+
+def test_loading_a_reranker_without_sentence_transformers_says_how_to_install_it(monkeypatch):
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)  # makes the import fail
+    with pytest.raises(RuntimeError, match="uv sync --extra dense"):
+        load_reranker("BAAI/bge-reranker-v2-m3")
+
+
+def test_loading_an_unknown_reranker_names_the_known_ones():
+    with pytest.raises(ValueError, match="bge-reranker-v2-m3"):
+        load_reranker("no-such-model")

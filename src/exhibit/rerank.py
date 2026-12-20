@@ -45,13 +45,15 @@ def load_reranker(model, device=None):
 def cached_reranker(config, reranker, cache_dir):
     """Return (rerank(query, chunks) -> the chunks best first, report on the pairs, work done this run).
 
-    One file holds the scores of one reranker, input limit and device, keyed
-    by the sha256 of the query and the chunk text.
+    One file holds the scores of one reranker, input limit and device. An entry
+    is one query with the whole list of chunks scored for it, because a score
+    moves in its last digits with the other chunks in its batch: a config then
+    gets the same scores whatever other configs have cached.
     """
     recipe = {"reranker": config.reranker, "max_tokens": reranker.max_tokens, "device": reranker.device}
     key = hashlib.sha256(json.dumps(recipe, sort_keys=True).encode()).hexdigest()[:16]
     path = Path(cache_dir) / f"rerank-{key}.json"
-    # {pair: [score, whether the pair is over the input limit]}
+    # {sha256 of the query and its chunk texts: [[score, whether the pair is over the input limit] per chunk]}
     cached = json.loads(path.read_text()) if path.exists() else {}
     report = {
         "cache_key": key,
@@ -63,23 +65,26 @@ def cached_reranker(config, reranker, cache_dir):
     work = {"path": path, "scored": 0, "seconds": 0.0}
 
     def rerank(query, chunks):
-        pairs = [hashlib.sha256(f"{query}\0{chunk.text}".encode()).hexdigest() for chunk in chunks]
-        new = [chunk.text for pair, chunk in zip(pairs, chunks) if pair not in cached]
-        if new:
+        texts = [chunk.text for chunk in chunks]
+        entry = hashlib.sha256(json.dumps([query, *texts]).encode()).hexdigest()
+        if entry not in cached and texts:
             started = time.perf_counter()
-            scores, token_counts = reranker.score(query, new), reranker.count_tokens(query, new)
-            for text, score, tokens in zip(new, scores, token_counts):
-                cached[hashlib.sha256(f"{query}\0{text}".encode()).hexdigest()] = [score, tokens > reranker.max_tokens]
+            token_counts = reranker.count_tokens(query, texts)
+            cached[entry] = [
+                [score, tokens > reranker.max_tokens] for score, tokens in zip(reranker.score(query, texts), token_counts)
+            ]
             path.parent.mkdir(parents=True, exist_ok=True)
             # Written after every query, under another name first, so a run that is killed keeps what it scored.
             partial = path.with_suffix(".partial")
             partial.write_text(json.dumps(cached))
             os.replace(partial, path)
-            work["scored"] += len(new)
+            work["scored"] += len(texts)
             work["seconds"] += time.perf_counter() - started
-        report["pairs"] += len(pairs)
-        report["over_limit"] += sum(cached[pair][1] for pair in pairs)
-        scored = zip(pairs, chunks)
-        return [chunk for _, chunk in sorted(scored, key=lambda p: (-cached[p[0]][0], p[1].opinion_id, p[1].start))]
+        scores = cached.get(entry, [])
+        report["pairs"] += len(texts)
+        report["over_limit"] += sum(over for _, over in scores)
+        # Best score first; equal scores in chunk id order.
+        order = sorted(range(len(chunks)), key=lambda i: (-scores[i][0], chunks[i].opinion_id, chunks[i].start))
+        return [chunks[i] for i in order]
 
     return rerank, report, work

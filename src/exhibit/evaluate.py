@@ -15,7 +15,7 @@ K = 10
 METRICS = ("recall@10", "mrr@10", "ndcg@10")
 RETRIEVAL_METHODS = ("keyword", "dense", "hybrid", "oracle", "null")
 FUSION_DEPTH = 100  # hybrid fuses this many results from each of keyword and dense search
-FUSION_K = 60
+FUSION_K = 60  # the constant of reciprocal rank fusion
 RERANK_DEPTH = 50  # a reranker re-sorts this many results
 
 
