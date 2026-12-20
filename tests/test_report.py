@@ -8,6 +8,7 @@ import pytest
 from exhibit.evaluate import Config, load_corpus, load_golden_set
 from exhibit.report import OUTSIDE_NOISE, WITHIN_NOISE, ladder_report, paired_comparison
 from test_dense import WordEmbedder
+from test_hybrid_and_rerank import RopeReranker
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -74,18 +75,22 @@ def test_the_comparison_can_be_made_on_recall_within_the_budget():
     assert paired_comparison(before, after, metric="recall@budget")["gained"] == ["a"]
 
 
-def write_report(tmp_path, versions=(7,)):
+LADDER = [
+    ("keyword", Config(200, "keyword"), ()),
+    ("null run", Config(200, "null"), ("keyword",)),
+    ("dense, fake", Config(200, "dense", embedding_model="fake"), ("keyword",)),
+    ("dense, fake + reranker", Config(200, "dense", embedding_model="fake", reranker="rope"), ("dense, fake", "keyword")),
+]
+
+
+def write_report(tmp_path, versions=(7,), ladder=LADDER):
     golden_set = load_golden_set(FIXTURES / "golden_set.jsonl")
     for number, item in enumerate(golden_set):
         item["version"] = versions[number % len(versions)]
         item["split"] = "held-out" if item["id"] == "balloon-warrant" else "tuning"
-    ladder = [
-        ("keyword", Config(200, "keyword"), None),
-        ("null run", Config(200, "null"), "keyword"),
-        ("dense, fake", Config(200, "dense", embedding_model="fake"), "keyword"),
-    ]
     return ladder_report(ladder, golden_set, load_corpus(FIXTURES / "corpus"), "abc123",
-                         load_embedder=lambda model: WordEmbedder(), cache_dir=tmp_path)
+                         load_embedder=lambda model: WordEmbedder(), load_reranker=lambda model: RopeReranker(),
+                         cache_dir=tmp_path, notes=["- **Added step:** a note."])
 
 
 def rows(report):
@@ -123,8 +128,10 @@ def test_a_second_run_changes_nothing_above_the_timing_section(tmp_path):
     deterministic, timing = first.split("## Timing")
     assert second.split("## Timing")[0] == deterministic
     assert "## Timing" not in timing  # it is the last section
-    assert "| null run | 0.0 ms | no index |" in timing
-    assert "(built in this run)" in timing and "(recorded when the embeddings were built and cached)" in timing
+    assert "| null run | 0.0 ms |  | no index |" in timing
+    assert " s (built in this run) |" in timing
+    assert "| dense, fake | 0.0 ms |  | embeddings 0 s (recorded when they were built and cached) |" in timing
+    assert "s per query (recorded when they were scored)" in timing
 
 
 def test_embeddings_cached_before_build_times_were_stored_are_reported_as_cached(tmp_path):
@@ -133,9 +140,30 @@ def test_embeddings_cached_before_build_times_were_stored_are_reported_as_cached
     with np.load(cache) as cached:
         np.savez(cache, vectors=cached["vectors"], over_limit=cached["over_limit"])
 
-    assert "| dense, fake | 0.0 ms | cached; the build time was not recorded |" in write_report(tmp_path)
+    assert "| dense, fake | 0.0 ms |  | embeddings cached; the build time was not recorded |" in write_report(tmp_path)
 
 
 def test_a_golden_set_of_mixed_versions_is_rejected(tmp_path):
     with pytest.raises(ValueError, match="more than one version"):
         write_report(tmp_path, versions=(1, 2))
+
+
+def test_a_reranked_step_reports_its_pairs_and_can_be_compared_with_two_earlier_steps(tmp_path):
+    report = write_report(tmp_path)
+
+    # 3 tuning queries, each scored with all 9 chunks; a query and a chunk are under 100 words together.
+    reranker_row = [row for row in rows(report) if row[:2] == ["dense, fake + reranker", "`rope`"]]
+    assert [row[2:6] for row in reranker_row] == [["27", "0", "0.0%", "100"]]
+    compared_with = [row[1] for row in rows(report) if row[0] == "dense, fake + reranker" and row[-1] == WITHIN_NOISE]
+    assert compared_with == ["dense, fake", "keyword"] * 2  # top 10, and within the budget
+    assert "- **Added step:** a note." in report
+    assert '- **Best method:** at chunk size 200 the config with the highest recall@10, ties broken by MRR@10, is "dense, fake".' in report
+
+
+def test_only_the_best_method_may_be_run_at_another_chunk_size(tmp_path):
+    # Dense scores above keyword at chunk size 200, so keyword is not the method to run at 100.
+    with pytest.raises(ValueError, match="'keyword, 100' is at chunk size 100 but is not the best method"):
+        write_report(tmp_path, ladder=[*LADDER[:3], ("keyword, 100", Config(100, "keyword"), ("keyword",))])
+
+    assert "dense, fake, 100" in write_report(
+        tmp_path, ladder=[*LADDER[:3], ("dense, fake, 100", Config(100, "dense", embedding_model="fake"), ("dense, fake",))])

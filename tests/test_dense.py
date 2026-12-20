@@ -86,7 +86,7 @@ def test_second_run_reuses_the_cached_embeddings_and_gives_the_same_results(tmp_
     assert (9, "") in first_embedder.embedded
     assert second_embedder.embedded == [(1, "query: ")] * 4
     # The build time is stored with the embeddings, so the cached run reports the first run's.
-    assert second["timing"]["index_build_seconds"] == first["timing"]["index_build_seconds"] > 0
+    assert second["timing"]["embedding_build_seconds"] == first["timing"]["embedding_build_seconds"] > 0
     assert "build_seconds" not in first["dense"]
     del first["timing"], second["timing"]
     assert second == first

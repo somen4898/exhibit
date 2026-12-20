@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 
 from exhibit.dense import MODELS, load_embedder
-from exhibit.evaluate import METRICS, RETRIEVAL_METHODS, Config, evaluate, load_corpus, load_golden_set
+from exhibit.evaluate import K, METRICS, RETRIEVAL_METHODS, Config, evaluate, load_corpus, load_golden_set
 from exhibit.fetch import run_fetch
 from exhibit.gate import run_baseline
 from exhibit.golden import (
@@ -11,21 +11,31 @@ from exhibit.golden import (
 )
 from exhibit.mining import run_mine
 from exhibit.report import run_report
+from exhibit.rerank import RERANKERS, load_reranker
 
 
 def run_evaluate(args):
-    config = Config(chunk_size=args.chunk_size, retrieval=args.retrieval, embedding_model=args.embedding_model)
+    config = Config(chunk_size=args.chunk_size, retrieval=args.retrieval, embedding_model=args.embedding_model,
+                    reranker=args.reranker)
     golden_set = load_golden_set(args.golden_set)
     if args.split:
         golden_set = [item for item in golden_set if item.get("split") == args.split]
-    embedder = load_embedder(args.embedding_model, args.device) if args.retrieval == "dense" else None
-    result = evaluate(config, golden_set, load_corpus(args.corpus, args.manifest), embedder, args.cache_dir)
+    embedder = load_embedder(args.embedding_model, args.device) if args.embedding_model else None
+    reranker = load_reranker(args.reranker, args.device) if args.reranker else None
+    result = evaluate(config, golden_set, load_corpus(args.corpus, args.manifest), embedder, args.cache_dir, reranker)
     print("config:", " ".join(f"{key}={value}" for key, value in result["config"].items()))
     if "dense" in result:
         dense = result["dense"]
         print(f"embeddings: key={dense['cache_key']} device={dense['device']} chunks={dense['chunks']};",
               f"{dense['over_limit']} chunks are over the model's input limit of {dense['max_tokens']} tokens"
               + (" and were truncated to it" if dense["over_limit"] else ""))
+    if "rerank" in result:
+        rerank = result["rerank"]
+        print(f"reranker: key={rerank['cache_key']} device={rerank['device']} pairs={rerank['pairs']};",
+              f"{rerank['over_limit']} pairs are over the model's input limit of {rerank['max_tokens']} tokens"
+              + (" and were truncated to it" if rerank["over_limit"] else ""))
+        print(f"reranker: changed the top {K} of {rerank['reordered']} of {len(result['queries'])} queries;",
+              f"{rerank['hits_gained']} became hits and {rerank['hits_lost']} stopped being hits")
     rows = [("query", "category", *METRICS)]
     for query in result["queries"]:
         rows.append((query["id"], query["category"], *(f"{query[m]:.4f}" for m in METRICS)))
@@ -46,9 +56,10 @@ def main(argv=None):
     evaluate_command.add_argument("--manifest", help="corpus manifest: load only the opinions it lists")
     evaluate_command.add_argument("--chunk-size", type=int, default=1000, help="characters per chunk")
     evaluate_command.add_argument("--retrieval", choices=RETRIEVAL_METHODS, default="keyword")
-    evaluate_command.add_argument("--embedding-model", choices=MODELS, help="the model of --retrieval dense")
+    evaluate_command.add_argument("--embedding-model", choices=MODELS, help="the model of --retrieval dense or hybrid")
+    evaluate_command.add_argument("--reranker", choices=RERANKERS, help="re-sort the top 50 results with this model")
     evaluate_command.add_argument("--device", help="where the model runs, e.g. cpu or mps (default: mps if present)")
-    evaluate_command.add_argument("--cache-dir", default="data/index", help="where chunk embeddings are kept")
+    evaluate_command.add_argument("--cache-dir", default="data/index", help="where chunk embeddings and reranker scores are kept")
     evaluate_command.add_argument("--split", choices=("tuning", "held-out"), help="score only this split")
     evaluate_command.set_defaults(run=run_evaluate)
 
@@ -154,8 +165,8 @@ def main(argv=None):
     spot_command.set_defaults(run=run_spot_check)
 
     args = parser.parse_args(argv)
-    if args.command == "evaluate" and (args.retrieval == "dense") != bool(args.embedding_model):
-        parser.error("--retrieval dense and --embedding-model go together")
+    if args.command == "evaluate" and (args.retrieval in ("dense", "hybrid")) != bool(args.embedding_model):
+        parser.error("--retrieval dense or hybrid and --embedding-model go together")
     args.run(args)
 
 

@@ -94,7 +94,8 @@ def test_the_budget_reaches_past_the_top_10_when_chunks_are_small():
 def test_timing_is_reported_apart_from_the_scores():
     first, second = (evaluate(KEYWORD, GOLDEN_SET, CORPUS) for _ in range(2))
 
-    assert first["timing"]["index_build_seconds"] > 0
+    assert first["timing"]["keyword_build_seconds"] > 0
+    assert first["timing"]["embedding_build_seconds"] is None
     assert first["timing"]["median_query_seconds"] > 0
     # Everything except the timing is the same on every run.
     del first["timing"], second["timing"]
