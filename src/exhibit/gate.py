@@ -4,19 +4,34 @@ import json
 from fractions import Fraction
 from pathlib import Path
 
+from exhibit.dense import load_embedder
 from exhibit.evaluate import METRICS, Config, evaluate, load_corpus, load_golden_set, manifest_hash
+from exhibit.rerank import load_reranker
 
 ALLOWED_DROP = Fraction(1, 100)  # the drop in recall@10 the gate allows
 
 
-def evaluate_gate_config(config_path, golden_set_path, corpus_dir, manifest_path):
-    """Evaluate the gate config on the whole golden set, in the form the baseline file stores."""
-    config = Config(**json.loads(Path(config_path).read_text()))
+BASELINES = {"ci": "golden/baseline.json", "recommended": "golden/baseline-recommended.json"}
+
+
+def evaluate_gate_config(config_path, golden_set_path, corpus_dir, manifest_path, gate="ci", cache_dir="data/index",
+                         device=None, load_embedder=load_embedder, load_reranker=load_reranker):
+    """Evaluate one config of the gate config record on the whole golden set, in the form its baseline file stores.
+
+    The record names two configs: `ci`, which the required check runs on every pull request, and
+    `recommended`, which needs models and is run on a developer's machine. A config with models also
+    records which embeddings and reranker scores it used and on what device.
+    """
+    config = Config(**json.loads(Path(config_path).read_text())[gate])
     golden_set = load_golden_set(golden_set_path)
     versions = {item["version"] for item in golden_set}
     if len(versions) != 1:
         raise ValueError(f"golden items of more than one version in {golden_set_path}: {sorted(versions)}")
-    result = evaluate(config, golden_set, load_corpus(corpus_dir, manifest_path))
+    result = evaluate(
+        config, golden_set, load_corpus(corpus_dir, manifest_path),
+        load_embedder(config.embedding_model, device) if config.embedding_model else None, cache_dir,
+        load_reranker(config.reranker, device) if config.reranker else None,
+    )
     queries = []
     for query in result["queries"]:
         flags = [chunk["relevant"] for chunk in query["results"]]
@@ -32,6 +47,7 @@ def evaluate_gate_config(config_path, golden_set_path, corpus_dir, manifest_path
         "golden_set_version": versions.pop(),
         "corpus_manifest_hash": manifest_hash(manifest_path),
         "config": result["config"],
+        **{key: result[key] for key in ("dense", "rerank") if key in result},
         "aggregates": result["aggregates"],
         "queries": queries,
     }
@@ -82,8 +98,10 @@ def compare(baseline, current):
 
 
 def run_baseline(args):
-    baseline = evaluate_gate_config(args.config, args.golden_set, args.corpus, args.manifest)
-    Path(args.out).write_text(json.dumps(baseline, indent=1) + "\n")
+    out = args.out or BASELINES[args.gate]
+    baseline = evaluate_gate_config(args.config, args.golden_set, args.corpus, args.manifest, args.gate,
+                                    args.cache_dir, args.device)
+    Path(out).write_text(json.dumps(baseline, indent=1) + "\n")
     aggregates = baseline["aggregates"]
-    print(f"wrote the baseline to {args.out}: {aggregates['queries']} queries, "
+    print(f"wrote the baseline of the {args.gate} gate config to {out}: {aggregates['queries']} queries, "
           + ", ".join(f"{metric} {aggregates[metric]:.4f}" for metric in METRICS))

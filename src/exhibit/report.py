@@ -1,4 +1,4 @@
-"""The comparison report: the ladder of configs scored on the tuning split, written as markdown."""
+"""The comparison report: the ladder of configs scored on one split of the golden set, written as markdown."""
 
 import random
 from dataclasses import replace
@@ -40,6 +40,14 @@ HOLE_NOTE = (
     "more ways to be a hit than a held-out query, so the numbers here are no longer comparable with held-out "
     "numbers at the same strictness: the held-out split is scored on mined gold spans alone, which is a lower bound."
 )
+RECOMMENDED = "dense, FLP + reranker"  # chosen on the tuning split: docs/results/recommendation.md
+HELD_OUT_NOTES = [
+    "- **Scored once:** the recommended config and the command that writes this file were committed before the "
+    "held-out split was scored, and no config, rule or golden item was changed afterwards.",
+    "- **Added step:** \"dense, FLP + reranker\" is not in the spec's ladder. The orchestrator added it on the "
+    "tuning split, where hybrid alone scores below dense alone, so that the ladder shows the reranker on the "
+    "stronger retrieval method.",
+]
 LADDER_NOTES = [
     "- **Added step:** \"dense, FLP + reranker\" is not in the spec's ladder. The orchestrator added it because "
     "hybrid alone scores below dense alone here, so the spec's ladder would not show the reranker on the stronger "
@@ -61,10 +69,7 @@ def paired_comparison(before, after, metric="recall@10", resamples=RESAMPLES, se
     if any(query[metric] not in (0, 1) for result in (before, after) for query in result["queries"]):
         raise ValueError(f"{metric} is not 1 or 0 for every query, so queries cannot be counted as gained or lost")
     changes = [int(new[metric] - old[metric]) for old, new in zip(before["queries"], after["queries"])]
-    rng = random.Random(seed)
-    totals = [sum(rng.choices(changes, k=len(ids))) for _ in range(resamples)]
-    cuts = quantiles(totals, n=40, method="inclusive")  # the first and last of 39 cuts are 2.5% and 97.5%
-    low, high = cuts[0] / len(ids), cuts[-1] / len(ids)
+    low, high = _interval(changes, resamples, seed)
     return {
         "gained": [query_id for query_id, change in zip(ids, changes) if change > 0],
         "lost": [query_id for query_id, change in zip(ids, changes) if change < 0],
@@ -72,6 +77,30 @@ def paired_comparison(before, after, metric="recall@10", resamples=RESAMPLES, se
         "interval": (low, high),
         "reading": WITHIN_NOISE if low <= 0 <= high else OUTSIDE_NOISE,
     }
+
+
+def _interval(values, resamples, seed):
+    """The bootstrap 95% interval of the mean of `values`: resampled with replacement, percentile method."""
+    rng = random.Random(seed)
+    totals = [sum(rng.choices(values, k=len(values))) for _ in range(resamples)]
+    cuts = quantiles(totals, n=40, method="inclusive")  # the first and last of 39 cuts are 2.5% and 97.5%
+    return cuts[0] / len(values), cuts[-1] / len(values)
+
+
+def recall_interval(result, metric="recall@10", resamples=RESAMPLES, seed=SEED):
+    """The bootstrap 95% interval of one evaluate result's own `metric`, queries resampled with replacement."""
+    return _interval([query[metric] for query in result["queries"]], resamples, seed)
+
+
+def _agreement(tuning, held_out):
+    """Whether a step reads the same on both splits, in fixed words."""
+    directions = [0 if step["reading"] == WITHIN_NOISE else (1 if step["difference"] > 0 else -1)
+                  for step in (tuning, held_out)]
+    if directions[0] == directions[1]:
+        return "same reading"
+    if 0 not in directions:
+        return "opposite directions"
+    return f"different: within noise on the {'tuning' if directions[0] == 0 else 'held-out'} split only"
 
 
 def _table(header, rows):
@@ -96,43 +125,71 @@ def score_ladder(ladder, golden_set, corpus, load_embedder=load_embedder, load_r
 
 
 def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedder=load_embedder,
-                  load_reranker=load_reranker, cache_dir="data/index", notes=()):
-    """Score every config of `ladder` on the tuning split and return the report as markdown.
+                  load_reranker=load_reranker, cache_dir="data/index", notes=(), split="tuning", recommended=None):
+    """Score every config of `ladder` on one split and return the report as markdown.
 
     Everything above the "## Timing" heading is the same on every run. `notes` are extra lines for the list
     at the top.
+
+    On the held-out split, which has mined gold spans only, the tuning split is scored as well on its mined
+    gold spans alone: each config's held-out recall@10 gets its own interval and that tuning number beside
+    it, and a last section says for every step whether the two splits read the same, and where the
+    `recommended` config stands. The best method is a tuning decision, so it is neither named nor checked.
     """
     versions = {item["version"] for item in golden_set}
     if len(versions) != 1:
         raise ValueError(f"golden items of more than one version: {sorted(versions)}")
-    tuning = [item for item in golden_set if item["split"] == "tuning"]
+    final = split == "held-out"
+    tuning = [item for item in golden_set if item["split"] == split]  # the scored split, whichever it is
     results = score_ladder(ladder, tuning, corpus, load_embedder, load_reranker, cache_dir)
-
-    # The best method is chosen at the ladder's own chunk size, and only it may be run at another.
-    own_size = ladder[0][1].chunk_size
-    best_name, best_config = max(
-        ((name, config) for name, config, _ in ladder if config.chunk_size == own_size),
-        key=lambda step: (results[step[0]]["aggregates"]["recall@10"], results[step[0]]["aggregates"]["mrr@10"]),
-    )
-    for name, config, _ in ladder:
-        if config.chunk_size != own_size and replace(config, chunk_size=own_size) != best_config:
-            raise ValueError(f"{name!r} is at chunk size {config.chunk_size} but is not the best method at "
+    if final:
+        mined_only = [item | {"gold_spans": [span for span in item["gold_spans"] if span.get("source") != "hole-filling"]}
+                      for item in golden_set if item["split"] == "tuning"]
+        on_tuning = score_ladder(ladder, mined_only, corpus, load_embedder, load_reranker, cache_dir)
+        head = [
+            f"- **Split:** the held-out split, {len(tuning)} of the {len(golden_set)} golden items of golden set "
+            f"v{versions.pop()}.",
+            "- **Read this first:** the held-out split has mined gold spans only, because hole filling was done on "
+            "the tuning split alone. The numbers here are comparable with the tuning ladder's \"mined gold spans "
+            "only\" column, which is repeated beside them below, and not with the tuning ladder's other numbers, "
+            "which also count the gold spans hole filling added. A held-out number is a lower bound: a config that "
+            "finds a different passage that answers the query is scored as a miss.",
+        ]
+    else:
+        # The best method is chosen at the ladder's own chunk size, and only it may be run at another.
+        own_size = ladder[0][1].chunk_size
+        best_name, best_config = max(
+            ((name, config) for name, config, _ in ladder if config.chunk_size == own_size),
+            key=lambda step: (results[step[0]]["aggregates"]["recall@10"], results[step[0]]["aggregates"]["mrr@10"]),
+        )
+        for name, config, _ in ladder:
+            if config.chunk_size != own_size and replace(config, chunk_size=own_size) != best_config:
+                raise ValueError(f"{name!r} is at chunk size {config.chunk_size} but is not the best method at "
                                  f"chunk size {own_size}, which is {best_name!r}")
 
-    best_readings = [
-        (compared_with, paired_comparison(results[compared_with], results[best_name])["reading"])
-        for name, _, earlier in ladder if name == best_name for compared_with in earlier
-    ]
+        best_readings = [
+            (compared_with, paired_comparison(results[compared_with], results[best_name])["reading"])
+            for name, _, earlier in ladder if name == best_name for compared_with in earlier
+        ]
+        head = [
+            f"- **Split:** the tuning split, {len(tuning)} of the {len(golden_set)} golden items of golden set "
+            f"v{versions.pop()}. The held-out split is not scored here.",
+        ]
+        best = [
+            f"- **Best method:** at chunk size {own_size:,} the config with the highest recall@10, ties broken by "
+            f"MRR@10, is \"{best_name}\". It is the only method run at other chunk sizes. This picks what to run at "
+            "other sizes; it is not a recommendation."
+            + "".join(f" Its difference in recall@10 from \"{compared_with}\" is {reading}." for compared_with, reading in best_readings),
+        ]
     categories = next(iter(results.values()))["categories"]
     filled = any(span.get("source") == "hole-filling" for item in tuning for span in item["gold_spans"])
     parts = [
-        "# The config ladder on the tuning split",
-        "Written by `exhibit report`. Do not edit it by hand: run the command again.",
+        f"# The config ladder on the {split} split",
+        f"Written by `exhibit report{' --split held-out' if final else ''}`. Do not edit it by hand: run the command again.",
         "\n".join([
-            f"- **Split:** the tuning split, {len(tuning)} of the {len(golden_set)} golden items of golden set "
-            f"v{versions.pop()}. The held-out split is not scored here.",
+            *head,
             f"- **Corpus manifest hash:** `{corpus_manifest_hash}`",
-            f"- **Noise:** with {len(tuning)} tuning queries, one query is {100 / len(tuning):.1f} points of "
+            f"- **Noise:** with {len(tuning)} {split} queries, one query is {100 / len(tuning):.1f} points of "
             "recall@10, so the intervals below are wide.",
             "- **Metrics:** a query's gold spans are alternatives, so one relevant chunk in the top 10 is a hit. "
             "MRR@10 is 1 / rank of the first relevant chunk and nDCG@10 is 1 / log2(rank + 1) of that same chunk.",
@@ -144,23 +201,27 @@ def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedde
             f"retrieval method. With a reranker they are read from the {RERANK_DEPTH} chunks it re-sorted, in its "
             f"order: about 20 chunks at chunk size 500, 10 at 1000 and 5 at 2000, where the top 10 holds about "
             "5,000, 10,000 and 20,000 characters.",
-            f"- **Best method:** at chunk size {own_size:,} the config with the highest recall@10, ties broken by "
-            f"MRR@10, is \"{best_name}\". It is the only method run at other chunk sizes. This picks what to run at "
-            "other sizes; it is not a recommendation."
-            + "".join(f" Its difference in recall@10 from \"{compared_with}\" is {reading}." for compared_with, reading in best_readings),
+            *([] if final else best),
             *notes,
             *([HOLE_NOTE] if filled else []),
         ]),
         "## Configs",
+        *(["The last two columns are only in this report. The interval is the bootstrap 95% interval of the config's "
+           f"own recall@10: {RESAMPLES:,} resamples of the {len(tuning)} queries, seed {SEED}, percentile method. The "
+           "tuning column is the config's recall@10 on the tuning split scored on mined gold spans alone, the only "
+           "tuning number these can be read against."] if final else []),
         _table(
             ["Config", "Chunk size", "recall@10", "MRR@10", "nDCG@10", "Characters retrieved",
-             f"Recall within {BUDGET:,} characters"],
+             f"Recall within {BUDGET:,} characters",
+             *(["recall@10, 95% interval", "Tuning recall@10, mined gold spans only"] if final else [])],
             [[name, config.chunk_size, *(f"{results[name]['aggregates'][metric]:.4f}" for metric in METRICS),
-              f"{results[name]['aggregates']['characters@10']:,.0f}", f"{results[name]['aggregates']['recall@budget']:.4f}"]
+              f"{results[name]['aggregates']['characters@10']:,.0f}", f"{results[name]['aggregates']['recall@budget']:.4f}",
+              *(["[{:.4f}, {:.4f}]".format(*recall_interval(results[name])),
+                 f"{on_tuning[name]['aggregates']['recall@10']:.4f}"] if final else [])]
              for name, config, _ in ladder],
         ),
         "## Per category",
-        "The number after each category is its tuning queries.",
+        f"The number after each category is its {split} queries.",
     ]
     for metric, title in zip(METRICS, ("recall@10", "MRR@10", "nDCG@10")):
         parts += [
@@ -232,6 +293,58 @@ def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedde
                     "Top 10 changed", "Became hits", "Stopped being hits"], reranked),
         ]
 
+    if final:
+        parts += [
+            "## Against the tuning split",
+            "Every step again, on both splits: the tuning split scored on mined gold spans alone, and the held-out "
+            "split. \"Same reading\" means both intervals exclude zero in the same direction, or both include it. "
+            "Two splits that are both within noise say nothing about direction, on either.",
+        ]
+        for metric, title in (("recall@10", "Top 10 results (recall@10)"), ("recall@budget", f"Within {BUDGET:,} characters")):
+            rows = []
+            for name, _, earlier in ladder:
+                for compared_with in earlier:
+                    steps = [paired_comparison(scored[compared_with], scored[name], metric) for scored in (on_tuning, results)]
+                    rows.append([name, compared_with,
+                                 *(cell for step in steps for cell in (
+                                     f"{step['difference']:+.4f}", "[{:+.4f}, {:+.4f}]".format(*step["interval"]))),
+                                 _agreement(*steps)])
+            same = sum(row[-1] == "same reading" for row in rows)
+            parts += [
+                f"### {title}",
+                f"{same} of {len(rows)} steps have the same reading on both splits"
+                + ("." if same == len(rows) else "; the others are marked in the last column."),
+                _table(["Step", "Compared with", "Tuning difference", "Tuning 95% interval", "Held-out difference",
+                        "Held-out 95% interval", "Held-out against tuning"], rows),
+            ]
+        orders = [sorted((name for name, _, _ in ladder), key=lambda name: -scored[name]["aggregates"]["recall@10"])
+                  for scored in (on_tuning, results)]  # the sort is stable, so equal configs stay in ladder order
+        parts += [
+            "### Order of the configs",
+            "By recall@10, highest first, configs with equal recall in ladder order. "
+            + ("The order is the same on both splits." if orders[0] == orders[1] else "The order differs between the splits.")
+            + " An order is not a finding where the steps above are within noise.",
+            "\n".join(f"- **{label}:** " + ", ".join(f"{name} ({scored[name]['aggregates']['recall@10']:.4f})" for name in order)
+                      for label, order, scored in (("Tuning, mined gold spans only", orders[0], on_tuning),
+                                                   ("Held-out", orders[1], results))),
+        ]
+        if recommended:
+            sentences = []
+            for metric, view in (("recall@10", "recall@10"), ("recall@budget", f"recall within {BUDGET:,} characters")):
+                top = max((name for name, _, _ in ladder), key=lambda name: results[name]["aggregates"][metric])
+                if results[top]["aggregates"][metric] == results[recommended]["aggregates"][metric]:
+                    sentences.append(f"On held-out {view} no config is above it ({results[recommended]['aggregates'][metric]:.4f}).")
+                else:
+                    reading = paired_comparison(results[recommended], results[top], metric)["reading"]
+                    sentences.append(
+                        f"On held-out {view} it is not the highest: \"{top}\" has {results[top]['aggregates'][metric]:.4f} "
+                        f"against its {results[recommended]['aggregates'][metric]:.4f}, a difference that reads \"{reading}\".")
+            parts += [
+                "### The recommended config",
+                f"The recommended config is \"{recommended}\". It was chosen on the tuning split before this split was "
+                "scored, and these numbers do not change it. " + " ".join(sentences),
+            ]
+
     rows = []
     for name, config, _ in ladder:
         timing = results[name]["timing"]
@@ -252,8 +365,8 @@ def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedde
         rows.append([name, f"{timing['median_query_seconds'] * 1000:.1f} ms", scoring, "; ".join(builds) or "no index"])
     parts += [
         "## Timing",
-        "Measured on the machine that wrote this file. On the same machine, the rows of this table are the only "
-        "lines of the file that change from one run to the next. Latency is the median over the tuning queries of "
+        f"Measured on the machine that wrote this file. On the same machine, the rows of this table are the only "
+        f"lines of the file that change from one run to the next. Latency is the median over the {split} queries of "
         f"one search for the top {DEPTH} chunks ({RERANK_DEPTH} with a reranker), which is what filling the budget "
         "needs. For a dense or hybrid config it includes embedding the query. It does not count the index build or "
         "the reranker: reranker scores are cached, so the time the reranker took the first time is in its own "
@@ -264,8 +377,11 @@ def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedde
 
 
 def run_report(args):
+    out = Path(args.out or f"docs/results/{args.split}-ladder.md")
     report = ladder_report(LADDER, load_golden_set(args.golden_set), load_corpus(args.corpus, args.manifest),
-                           manifest_hash(args.manifest), cache_dir=args.cache_dir, notes=LADDER_NOTES)
-    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.out).write_text(report)
-    print(f"wrote the report on {len(LADDER)} configs to {args.out}")
+                           manifest_hash(args.manifest), cache_dir=args.cache_dir,
+                           notes=HELD_OUT_NOTES if args.split == "held-out" else LADDER_NOTES,
+                           split=args.split, recommended=RECOMMENDED)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report)
+    print(f"wrote the report on {len(LADDER)} configs on the {args.split} split to {out}")

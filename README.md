@@ -83,7 +83,7 @@ Tuning split of golden set v2 (66 queries), chunk size 1000, on an Apple Silicon
 Scoring 3,300 pairs (66 queries, 50 chunks each) took 328 s the first time, about 10 pairs a second on a machine shared with another job; a cached run of the whole command takes 14 to 20 s. No pair was over the 512-token limit. The cache file is 0.2 MB for the two reranked configs.
 ## The comparison report
 
-[`docs/results/tuning-ladder.md`](docs/results/tuning-ladder.md) compares the ladder of configs on the tuning split, one change at a time from keyword search. One command writes the whole file from the cached embeddings (`uv sync --extra dense` first):
+[`docs/results/tuning-ladder.md`](docs/results/tuning-ladder.md) compares the ladder of configs on the tuning split, one change at a time from keyword search. `exhibit report --split held-out` writes the final table, [`docs/results/held-out-ladder.md`](docs/results/held-out-ladder.md): the same ladder on the held-out split, scored once after the recommended config was chosen. The recommended config has held-out recall@10 0.6522 (95% interval [0.5000, 0.7826], 46 queries, mined gold spans only); the configs fall in the same order as on the tuning split, and chunk size 2000 has 0.7391, a difference from it that is within noise. One command writes the whole file from the cached embeddings (`uv sync --extra dense` first):
 
 ```
 uv run exhibit report --corpus DATA/opinions --cache-dir DATA/index
@@ -116,7 +116,7 @@ uv run exhibit answers estimate --corpus DATA/opinions --manifest golden/corpus_
 
 ## The baseline and the gate
 
-The baseline (`golden/baseline.json`) is the committed scores of the gate config (`golden/gate_config.json`, keyword search at chunk size 1000 for now) over the whole golden set: the golden set version, the corpus manifest hash, the config, the aggregates, and each query's metrics and the rank of its first relevant chunk. Only this command writes it, and its output is committed in the same pull request as the change that moved the numbers:
+The baseline (`golden/baseline.json`) is the committed scores of the config CI checks (`ci` in the gate config record `golden/gate_config.json`: keyword search at chunk size 1000) over the whole golden set: the golden set version, the corpus manifest hash, the config, the aggregates, and each query's metrics and the rank of its first relevant chunk. Only this command writes it, and its output is committed in the same pull request as the change that moved the numbers:
 
 ```
 uv run exhibit baseline --corpus DATA/opinions
@@ -132,6 +132,19 @@ EXHIBIT_CORPUS=DATA/opinions uv run pytest -m gate
 - It fails with a separate message, without comparing, when the golden set version or the corpus manifest hash differs from the baseline's.
 - It is a tripwire for regressions, not evidence that one config is better than another.
 - `.github/workflows/gate.yml` runs the tests and then the gate on every pull request. The corpus is kept in the Actions cache under the hash of the corpus manifest and downloaded again when that changes; nothing else uses the network, and no paid API is called. The check to require is `gate`, which fails if the gate was skipped or did not finish.
+
+### The recommended config is gated locally, not in CI
+
+The recommended config (dense retrieval with the FLP model, the reranker, chunk size 1000; see [`docs/results/recommendation.md`](docs/results/recommendation.md)) is too slow for a hosted runner. Measured on one (run [50613736700](https://github.com/somen4898/exhibit/actions/runs/50613736700)): 141.7 s to embed 500 chunks and 76.5 s to score 100 reranker pairs on CPU, which projects to about 345 minutes on a full cache miss and 71 minutes whenever a change to retrieval means every pair is scored again. The limits set beforehand were 90 and 30 minutes. So the required check stays on keyword search, which catches regressions in chunking, the corpus, the golden set, scoring and keyword search, and does not exercise the embedding model or the reranker.
+
+What a failing gate looks like: [pull request #26](https://github.com/somen4898/exhibit/pull/26) is a deliberately bad change to keyword search, left open and unmerged. Its [failing run](https://github.com/somen4898/exhibit/actions/runs/50629963736/job/156226612502) prints "gate FAILED: recall@10 went from 0.4018 to 0.2589 over 112 queries" and the 26 flipped queries with their categories and old and new ranks.
+
+The recommended config (`recommended` in the gate config record) has its own baseline, `golden/baseline-recommended.json`, which records the device it was computed on. Run its gate before merging a change to retrieval; nothing enforces it:
+
+```
+uv run exhibit baseline --gate recommended --corpus DATA/opinions --cache-dir DATA/index   # only when the numbers are meant to move
+EXHIBIT_CORPUS=DATA/opinions EXHIBIT_CACHE=DATA/index HF_HOME=DATA/hf HF_HUB_OFFLINE=1 uv run --extra dense pytest -m recommended_gate -s
+```
 
 ## Golden set v2 and the corpus
 
@@ -155,7 +168,7 @@ uv run exhibit record-review --drafts DRAFTS.jsonl --decisions DECISIONS.jsonl -
 uv run exhibit second-review-sheet --corpus DATA/opinions --sheet 1           # what the second reviewer reads, sheet 1 of 7
 uv run exhibit record-second-review --answers ANSWERS.jsonl --reviewer MODEL  # both commands take --third for the third review
 uv run exhibit golden-set                                                     # the three review records + categories -> golden set, with the split
-uv run exhibit corpus-manifest --data-dir DATA                                # cited opinions + seeded distractors
+uv run exhibit corpus-manifest --data-dir DATA                                # cited opinions of the first review's golden items + seeded distractors
 uv run exhibit fetch --data-dir DATA --manifest golden/corpus_manifest.json   # download and verify exactly the corpus
 uv run exhibit overlap --corpus DATA/opinions --manifest golden/corpus_manifest.json
 uv run exhibit evaluate --corpus DATA/opinions --manifest golden/corpus_manifest.json --golden-set golden/golden_set.jsonl

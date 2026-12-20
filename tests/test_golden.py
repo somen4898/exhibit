@@ -1,6 +1,7 @@
 """The golden set operations, on the fixture corpus, and the committed golden set and corpus manifest."""
 
 import json
+import os
 from collections import Counter
 from pathlib import Path
 
@@ -511,3 +512,14 @@ def test_spot_check_sheet_has_20_golden_items_and_no_unfilled_placeholder(capsys
     assert "out of 20." in sheet
     assert "{" not in sheet and "}" not in sheet
     assert sheet.count("**Agree or disagree:**") == 21  # the instructions and one per golden item
+
+
+@pytest.mark.data
+def test_committed_corpus_manifest_is_what_the_command_writes(tmp_path):
+    """Needs the mining output, which is not in git: EXHIBIT_DATA=<data> uv run pytest -m data"""
+    data = os.environ.get("EXHIBIT_DATA")
+    assert data, "set EXHIBIT_DATA to the data directory `exhibit fetch --volumes` and `exhibit mine` filled"
+
+    main(["corpus-manifest", "--data-dir", data, "--out", str(tmp_path / "manifest.json")])
+
+    assert (tmp_path / "manifest.json").read_bytes() == (ROOT / "golden/corpus_manifest.json").read_bytes()

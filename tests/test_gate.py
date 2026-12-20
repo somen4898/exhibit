@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from exhibit.gate import compare, evaluate_gate_config
+from exhibit.gate import BASELINES, compare, evaluate_gate_config
+from test_dense import WordEmbedder
+from test_hybrid_and_rerank import RopeReranker
 
 ROOT = Path(__file__).parent.parent
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -104,13 +106,18 @@ def test_flipped_queries_are_listed_with_category_and_old_and_new_rank():
     assert "q1  rule  rank none -> 4" in outcome["message"]
 
 
-def write_baseline(tmp_path, name, hash_seed):
+def fixture_inputs(tmp_path):
     # The fixture golden set predates versions, and the fixture corpus has no manifest.
     items = [json.loads(line) for line in (FIXTURES / "golden_set.jsonl").read_text().splitlines()]
     golden_set = tmp_path / "golden_set.jsonl"
     golden_set.write_text("".join(json.dumps({**item, "version": 1}) + "\n" for item in items))
     manifest = tmp_path / "manifest.json"
     manifest.write_text(json.dumps({path.stem: {} for path in (FIXTURES / "corpus").glob("*.txt")}, sort_keys=True))
+    return golden_set, manifest
+
+
+def write_baseline(tmp_path, name, hash_seed):
+    golden_set, manifest = fixture_inputs(tmp_path)
     out = tmp_path / name
     subprocess.run(
         [sys.executable, "-m", "exhibit", "baseline", "--corpus", FIXTURES / "corpus", "--manifest", manifest,
@@ -137,18 +144,55 @@ def test_the_baseline_command_writes_the_same_bytes_on_every_run(tmp_path):
     assert outcome["passed"] and outcome["flipped"] == []
 
 
-@pytest.mark.gate
-def test_gate():
-    """The gate. Needs the real corpus: EXHIBIT_CORPUS=<data>/opinions uv run pytest -m gate"""
+def test_a_baseline_of_a_config_with_models_records_the_embeddings_the_reranker_scores_and_the_device(tmp_path):
+    golden_set, manifest = fixture_inputs(tmp_path)
+    config = tmp_path / "gate_config.json"
+    config.write_text(json.dumps({
+        "ci": {"chunk_size": 200, "retrieval": "keyword"},
+        "recommended": {"chunk_size": 200, "retrieval": "dense", "embedding_model": "fake", "reranker": "rope"},
+    }))
+
+    def evaluated(gate):
+        return evaluate_gate_config(config, golden_set, FIXTURES / "corpus", manifest, gate, cache_dir=tmp_path,
+                                    load_embedder=lambda model, device: WordEmbedder(),
+                                    load_reranker=lambda model, device: RopeReranker())
+
+    recommended = evaluated("recommended")
+    assert recommended["config"]["reranker"] == "rope"
+    assert recommended["dense"]["device"] == recommended["rerank"]["device"] == "none"
+    assert json.dumps(evaluated("recommended")) == json.dumps(recommended)  # the second run reads the caches
+    assert "dense" not in evaluated("ci") and evaluated("ci")["config"]["retrieval"] == "keyword"
+    # Both are over the same golden set and corpus, so the one comparison serves either.
+    assert "recall@10 went from" in compare(recommended, evaluated("ci"))["message"]
+
+
+def run_gate(gate):
     corpus = os.environ.get("EXHIBIT_CORPUS")
     assert corpus, "the gate needs the corpus: set EXHIBIT_CORPUS to the directory `exhibit fetch` filled (DATA/opinions)"
     golden = ROOT / "golden"
-    baseline = json.loads((golden / "baseline.json").read_text())
+    baseline = json.loads((ROOT / BASELINES[gate]).read_text())
 
     current = evaluate_gate_config(
-        golden / "gate_config.json", golden / "golden_set.jsonl", corpus, golden / "corpus_manifest.json"
+        golden / "gate_config.json", golden / "golden_set.jsonl", corpus, golden / "corpus_manifest.json", gate,
+        cache_dir=os.environ.get("EXHIBIT_CACHE", "data/index"),
     )
 
     outcome = compare(baseline, current)
     print(outcome["message"])
     assert outcome["passed"], outcome["message"]
+
+
+@pytest.mark.gate
+def test_gate():
+    """The gate CI runs. Needs the real corpus: EXHIBIT_CORPUS=<data>/opinions uv run pytest -m gate"""
+    run_gate("ci")
+
+
+@pytest.mark.recommended_gate
+def test_recommended_gate():
+    """The gate on the recommended config, run on a developer's machine before merging a change to retrieval.
+
+    Needs the models and reads the caches: EXHIBIT_CORPUS=<data>/opinions EXHIBIT_CACHE=<data>/index
+    HF_HOME=<data>/hf HF_HUB_OFFLINE=1 uv run --extra dense pytest -m recommended_gate -s
+    """
+    run_gate("recommended")
