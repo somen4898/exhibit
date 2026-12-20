@@ -157,7 +157,9 @@ def main(argv=None):
 
     manifest_command = subcommands.add_parser("corpus-manifest", help="fix the corpus: write its manifest")
     manifest_command.add_argument("--data-dir", type=Path, default=Path("data"), help="where downloads are kept")
-    manifest_command.add_argument("--golden-set", default="golden/golden_set.jsonl")
+    manifest_command.add_argument("--candidates", default="golden/candidates.jsonl")
+    manifest_command.add_argument("--review", default="golden/review.jsonl")
+    manifest_command.add_argument("--categories", default="golden/categories.json")
     manifest_command.add_argument("--out", type=Path, default=Path("golden/corpus_manifest.json"))
     manifest_command.set_defaults(run=run_corpus_manifest)
 

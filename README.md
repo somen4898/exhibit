@@ -136,7 +136,7 @@ uv run exhibit record-review --drafts DRAFTS.jsonl --decisions DECISIONS.jsonl -
 uv run exhibit second-review-sheet --corpus DATA/opinions --sheet 1           # what the second reviewer reads, sheet 1 of 7
 uv run exhibit record-second-review --answers ANSWERS.jsonl --reviewer MODEL  # both commands take --third for the third review
 uv run exhibit golden-set                                                     # the three review records + categories -> golden set, with the split
-uv run exhibit corpus-manifest --data-dir DATA                                # cited opinions + seeded distractors
+uv run exhibit corpus-manifest --data-dir DATA                                # cited opinions of the first review's golden items + seeded distractors
 uv run exhibit fetch --data-dir DATA --manifest golden/corpus_manifest.json   # download and verify exactly the corpus
 uv run exhibit overlap --corpus DATA/opinions --manifest golden/corpus_manifest.json
 uv run exhibit evaluate --corpus DATA/opinions --manifest golden/corpus_manifest.json --golden-set golden/golden_set.jsonl

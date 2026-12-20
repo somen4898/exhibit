@@ -518,8 +518,11 @@ def run_overlap(args):
 
 
 def run_corpus_manifest(args):
+    # The corpus was fixed on the golden items of the first review (version 1) and never redrawn: later reviews
+    # removed items and hole filling added gold spans, and drawing from those would change the distractors.
     manifest = corpus_manifest(
-        load_golden_set(args.golden_set),
+        build_golden_set(read_jsonl(args.candidates), read_jsonl(args.review),
+                         json.loads(Path(args.categories).read_text(encoding="utf-8"))),
         json.loads((args.data_dir / "manifest.json").read_text()),
         read_jsonl(args.data_dir / "mining" / "all_candidates.jsonl"),
     )
