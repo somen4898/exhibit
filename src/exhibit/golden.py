@@ -18,7 +18,7 @@ from exhibit.keyword import tokenize
 
 SEED = 0
 MAX_ITEMS = 120
-MIN_ITEMS = 100  # below this, the second review tops the golden set up from unused items it kept
+MIN_ITEMS = 100  # below this, the golden set is topped up from unused items that passed the later reviews
 TUNING_SHARE = 0.6
 CORPUS_SIZE = 1000
 SPOT_CHECK = 20
@@ -215,6 +215,8 @@ def third_review_items(review, second_review, categories):
     for number in range(1, THIRD_DECOYS + 1):
         on = (number - 1) % THIRD_SHEETS + 1
         free = [id for id in pool if sheet[id] != on]
+        if len({categories["items"][id] for id in free}) < 2:
+            raise ValueError(f"too few fragments in two categories to make {THIRD_DECOYS} decoys")
         query_of = rng.choice(free)
         span_of = rng.choice([id for id in free if categories["items"][id] != categories["items"][query_of]])
         pool = [id for id in pool if id not in (query_of, span_of)]

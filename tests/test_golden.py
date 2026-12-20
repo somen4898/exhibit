@@ -307,6 +307,23 @@ def test_second_review_commands_print_a_sheet_and_write_the_record(tmp_path, cap
           "--corpus", str(FIXTURES / "corpus"), "--sheet", "1"])
     assert "complete sentence or sentences" in capsys.readouterr().out
 
+    count = len(third_review_items(rows, read_jsonl(tmp_path / "review2"), categories))
+    (tmp_path / "answers3").write_text("".join(
+        json.dumps({"n": n, "answered": "yes", "leak": "no", "justification": "Answers it.", "verdict": "keep"}) + "\n"
+        for n in range(1, count + 1)
+    ))
+    main(["record-second-review", *paths, *third, "--answers", str(tmp_path / "answers3"), "--reviewer", "third-model",
+          "--out", str(tmp_path / "review3")])
+    assert all("answered" in row and "standalone" not in row for row in read_jsonl(tmp_path / "review3"))
+    assert len(read_jsonl(tmp_path / "review3")) == count
+
+
+def test_third_review_with_too_few_fragments_for_its_decoys_is_refused():
+    _, rows, categories = passed(40)
+    second = second_review(rows, categories, fragments={"q-1", "q-2"})
+    with pytest.raises(ValueError, match="too few fragments"):
+        third_review_items(rows, second, categories)
+
 
 def test_items_the_second_review_rejects_leave_the_golden_set_and_the_rest_keep_everything_but_the_version():
     candidates, rows, categories = passed(MIN_ITEMS + 10)
