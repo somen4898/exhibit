@@ -10,6 +10,7 @@ from exhibit.golden import (
     run_second_review_sheet, run_spot_check,
 )
 from exhibit.mining import run_mine
+from exhibit.report import run_report
 from exhibit.rerank import RERANKERS, load_reranker
 
 
@@ -69,6 +70,15 @@ def main(argv=None):
     baseline_command.add_argument("--config", default="golden/gate_config.json", help="the gate config")
     baseline_command.add_argument("--out", default="golden/baseline.json")
     baseline_command.set_defaults(run=run_baseline)
+
+    report_command = subcommands.add_parser(
+        "report", help="score the ladder of configs on the tuning split and write the comparison report")
+    report_command.add_argument("--corpus", required=True, help="directory of <opinion id>.txt files")
+    report_command.add_argument("--manifest", default="golden/corpus_manifest.json")
+    report_command.add_argument("--golden-set", default="golden/golden_set.jsonl")
+    report_command.add_argument("--cache-dir", default="data/index", help="where chunk embeddings are kept")
+    report_command.add_argument("--out", default="docs/results/tuning-ladder.md")
+    report_command.set_defaults(run=run_report)
 
     fetch_command = subcommands.add_parser("fetch", help="download opinions and verify them against a manifest")
     fetch_command.add_argument("--data-dir", type=Path, default=Path("data"), help="where downloads are kept")

@@ -87,6 +87,8 @@ def dense_search(config, corpus, chunks, embedder, cache_dir):
     if path.exists():
         with np.load(path) as cached:
             vectors, over_limit = cached["vectors"], int(cached["over_limit"])
+            # None for a cache written before build times were stored.
+            build_seconds = float(cached["build_seconds"]) if "build_seconds" in cached else None
         print(f"embeddings: reused {path}", file=sys.stderr)
     else:
         started = time.perf_counter()
@@ -97,10 +99,10 @@ def dense_search(config, corpus, chunks, embedder, cache_dir):
         path.parent.mkdir(parents=True, exist_ok=True)
         # Written under another name first, so a build that is killed leaves no half-written cache.
         partial = path.with_suffix(".partial.npz")
-        np.savez(partial, vectors=vectors, over_limit=over_limit)
+        build_seconds = time.perf_counter() - started
+        np.savez(partial, vectors=vectors, over_limit=over_limit, build_seconds=build_seconds)
         os.replace(partial, path)
-        seconds = time.perf_counter() - started
-        print(f"embeddings: built {len(texts)} in {seconds:.1f} s on {embedder.device}, {path}", file=sys.stderr)
+        print(f"embeddings: built {len(texts)} in {build_seconds:.1f} s on {embedder.device}, {path}", file=sys.stderr)
 
     def search(query, k):
         # One query per call, so a query's vector never depends on which other queries are scored.
@@ -114,5 +116,6 @@ def dense_search(config, corpus, chunks, embedder, cache_dir):
         "max_tokens": embedder.max_tokens,
         "chunks": len(chunks),
         "over_limit": over_limit,
+        "build_seconds": build_seconds,  # of the run that built the cache; evaluate reports it under "timing"
     }
     return search, report

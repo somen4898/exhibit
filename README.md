@@ -81,6 +81,19 @@ Tuning split of golden set v2 (66 queries), chunk size 1000, on an Apple Silicon
 | dense, reranker | 0.6364 | 0.3480 | 0.4180 | 66 of 66 queries | 10 | 3 |
 
 Scoring 3,300 pairs (66 queries, 50 chunks each) took 328 s the first time, about 10 pairs a second on a machine shared with another job; a cached run of the whole command takes 14 to 20 s. No pair was over the 512-token limit. The cache file is 0.2 MB for the two reranked configs.
+## The comparison report
+
+[`docs/results/tuning-ladder.md`](docs/results/tuning-ladder.md) compares the ladder of configs on the tuning split, one change at a time from keyword search. One command writes the whole file from the cached embeddings (`uv sync --extra dense` first):
+
+```
+uv run exhibit report --corpus DATA/opinions --cache-dir DATA/index
+```
+
+- For every config: recall@10, MRR@10 and nDCG@10 overall and per category, the characters retrieved in the top 10, recall within a fixed budget of 10,000 retrieved characters, median query latency and index build time.
+- For every step: the queries gained and lost against the config it is compared with, and a paired bootstrap 95% interval of the difference (10,000 resamples of the queries, seed 0). A step whose interval includes zero reads "within noise: the interval includes zero".
+- The budget is filled from the top 100 results of the retrieval method, or from the 50 chunks a reranker re-sorted, in its order.
+- A second run changes only the rows of the report's last table, Timing. The first run of a config with a reranker scores its pairs (about 5 s a query on MPS); later runs read the cached scores.
+- The ladder is the `LADDER` list in `src/exhibit/report.py`. Only the method with the highest recall@10 at chunk size 1000 (ties by MRR@10) is run at chunk sizes 500 and 2000, and the command refuses a ladder that breaks that rule.
 
 ## The baseline and the gate
 

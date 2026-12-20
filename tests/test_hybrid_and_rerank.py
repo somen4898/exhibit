@@ -160,8 +160,11 @@ def test_second_run_reuses_the_cached_reranker_scores_and_gives_the_same_results
 
     assert first_reranker.scored == [3]
     assert second_reranker.scored == []
+    # The scoring time is kept beside the scores, so the cached run reports the first run's.
+    assert second["timing"]["rerank_seconds"] == first["timing"]["rerank_seconds"] > 0
+    del first["timing"], second["timing"]
     assert second == first
-    assert len(list(tmp_path.iterdir())) == 1
+    assert len(list(tmp_path.glob("*"))) - len(list(tmp_path.glob("*.seconds.json"))) == 1
 
 
 def test_what_changes_a_reranker_score_changes_where_it_is_cached(tmp_path):
@@ -177,7 +180,7 @@ def test_what_changes_a_reranker_score_changes_where_it_is_cached(tmp_path):
     ]
     assert len(set(keys)) == len(keys)
     assert key() == keys[0]
-    assert len(list(tmp_path.iterdir())) == len(keys)
+    assert len(list(tmp_path.glob("*"))) - len(list(tmp_path.glob("*.seconds.json"))) == len(keys)
 
 
 def test_scores_cached_for_one_query_and_list_of_chunks_are_not_used_for_another(tmp_path):
@@ -214,3 +217,16 @@ def test_loading_a_reranker_without_sentence_transformers_says_how_to_install_it
 def test_loading_an_unknown_reranker_names_the_known_ones():
     with pytest.raises(ValueError, match="bge-reranker-v2-m3"):
         load_reranker("no-such-model")
+
+
+def test_the_budget_of_a_reranked_config_is_filled_in_the_rerankers_order_past_its_top_10(tmp_path):
+    # Twelve one-chunk opinions say "anchor"; the reranker puts the one without "rope" last, at rank 12.
+    corpus = {f"opinion-{number:02}": "anchor rope" for number in range(1, 12)} | {"opinion-00": "anchor"}
+    golden_set = [{**GOLDEN_SET[0], "gold_spans": [{"opinion_id": "opinion-00", "start": 0, "end": 6}]}]
+
+    (plain,) = evaluate(KEYWORD, golden_set, corpus)["queries"]
+    (reranked,) = evaluate(RERANKED, golden_set, corpus, reranker=RopeReranker(), cache_dir=tmp_path)["queries"]
+
+    assert plain["recall@10"] == 1.0
+    assert len(reranked["results"]) == 10
+    assert (reranked["recall@10"], reranked["recall@budget"]) == (0.0, 1.0)  # all twelve chunks fit in 10,000 characters

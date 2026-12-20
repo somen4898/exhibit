@@ -1,10 +1,11 @@
 import hashlib
 import json
 import sys
+import time
 from dataclasses import asdict, dataclass
 from math import log2
 from pathlib import Path
-from statistics import fmean
+from statistics import fmean, median
 from typing import NamedTuple
 
 from exhibit.dense import dense_search, load_embedder
@@ -13,6 +14,10 @@ from exhibit.rerank import cached_reranker, load_reranker
 
 K = 10
 METRICS = ("recall@10", "mrr@10", "ndcg@10")
+BUDGET = 10_000  # characters of retrieved text that "recall@budget" allows a query
+# shortcut: the budget is filled from the top 100 results only, enough while chunks average over
+# 100 characters; fetch deeper if a chunk size under 100 is ever compared.
+DEPTH = 100
 RETRIEVAL_METHODS = ("keyword", "dense", "hybrid", "oracle", "null")
 FUSION_DEPTH = 100  # hybrid fuses this many results from each of keyword and dense search
 FUSION_K = 60  # the constant of reciprocal rank fusion
@@ -105,12 +110,48 @@ def fuse(rankings):
     return sorted(scores, key=lambda item: (-scores[item], item))
 
 
+def within_budget(chunks):
+    """How many of the ranked chunks are read before the next would pass BUDGET characters.
+
+    Each chunk counts its full length, so text that two overlapping chunks share counts twice.
+    """
+    total = 0
+    for count, chunk in enumerate(chunks):
+        total += len(chunk.text)
+        if total > BUDGET:
+            return count
+    return len(chunks)
+
+
+def aggregate(queries):
+    """The mean of each per-query figure over `queries`."""
+    return {
+        "queries": len(queries),
+        **{key: fmean(query[key] for query in queries) for key in (*METRICS, "characters@10", "recall@budget")},
+    }
+
+
+def _first_rerank_seconds(config, rerank_report, work):
+    """The reranker's scoring time on the run that scored every pair of this config, kept beside its scores.
+
+    None when no such run was recorded: a cached run is a lookup and says nothing about the reranker's cost.
+    """
+    path = work["path"].with_suffix(".seconds.json")
+    recorded = json.loads(path.read_text()) if path.exists() else {}
+    run = json.dumps([asdict(config), rerank_report["pairs"]], sort_keys=True)
+    if work["scored"] == rerank_report["pairs"] > 0:
+        recorded[run] = work["seconds"]
+        path.write_text(json.dumps(recorded, indent=1))
+    return recorded.get(run)
+
+
 def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index", reranker=None):
     """Score a config against a golden set; return per-query results and aggregates.
 
     A dense or hybrid config keeps its chunk embeddings in `cache_dir`, and a
     config with a reranker keeps its scores there. Models are loaded unless an
-    `embedder` or a `reranker` is passed.
+    `embedder` or a `reranker` is passed. Everything in the result is the same
+    on every run except `timing`, which is measured.
     """
     if not golden_set:
         raise ValueError("the golden set is empty")
@@ -120,8 +161,9 @@ def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index", 
             if not 0 <= span["start"] < span["end"] <= len(text):
                 raise ValueError(f"golden item {item['id']}: gold span {span} is not in the corpus")
 
-    dense_report = None
-    depth = RERANK_DEPTH if config.reranker else K
+    dense_report = keyword_seconds = embedding_seconds = None
+    # Enough results to fill the budget. A reranker re-sorts RERANK_DEPTH results, and the budget is filled from those.
+    depth = RERANK_DEPTH if config.reranker else DEPTH
     # search(golden item) -> ranked chunks
     if config.retrieval == "oracle":  # fed the gold spans themselves; must score 1.0
         def search(item):
@@ -130,10 +172,13 @@ def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index", 
     else:
         chunks = chunk_corpus(corpus, config.chunk_size, config.chunk_overlap)
         if config.retrieval in ("keyword", "hybrid"):
+            started = time.perf_counter()
             bm25 = keyword_search([chunk.text for chunk in chunks])
+            keyword_seconds = time.perf_counter() - started
         if config.retrieval in ("dense", "hybrid"):
             embedder = embedder or load_embedder(config.embedding_model)
             nearest, dense_report = dense_search(config, corpus, chunks, embedder, cache_dir)
+            embedding_seconds = dense_report.pop("build_seconds")
         if config.retrieval == "keyword":
             search = lambda item: [chunks[i] for i in bm25(item["query"], depth)]
         elif config.retrieval == "dense":
@@ -155,23 +200,29 @@ def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index", 
             config, reranker or load_reranker(config.reranker), cache_dir)
         rerank_report.update(reordered=0, hits_gained=0, hits_lost=0)
 
-    queries = []
+    queries, seconds = [], []
     for item in golden_set:
+        started = time.perf_counter()
         ranked = search(item)
+        seconds.append(time.perf_counter() - started)
         if config.reranker:
             before = ranked[:K]
-            ranked = rerank(item["query"], ranked)[:K]
+            ranked = rerank(item["query"], ranked)
             # The wiring check: how often reranking changed the top results, and whether the query is a hit.
-            was_hit, is_hit = (any(is_relevant(chunk, item["gold_spans"]) for chunk in top) for top in (before, ranked))
-            rerank_report["reordered"] += ranked != before
+            was_hit, is_hit = (any(is_relevant(chunk, item["gold_spans"]) for chunk in top) for top in (before, ranked[:K]))
+            rerank_report["reordered"] += ranked[:K] != before
             rerank_report["hits_gained"] += is_hit and not was_hit
             rerank_report["hits_lost"] += was_hit and not is_hit
         flags = [is_relevant(chunk, item["gold_spans"]) for chunk in ranked]
+        budget_flags = flags[: within_budget(ranked)]
+        ranked, flags = ranked[:K], flags[:K]
         queries.append(
             {
                 "id": item["id"],
                 "category": item["category"],
                 **score(flags),
+                "characters@10": sum(len(chunk.text) for chunk in ranked),
+                "recall@budget": float(True in budget_flags),
                 "results": [
                     {
                         "chunk_id": f"{chunk.opinion_id}:{chunk.start}-{chunk.end}",
@@ -182,20 +233,29 @@ def evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index", 
                 ],
             }
         )
-    aggregates = {"queries": len(queries)}
-    for metric in METRICS:
-        aggregates[metric] = fmean(query[metric] for query in queries)
     # A field that does not apply to the config (None) is left out.
     result = {
         "config": {key: value for key, value in asdict(config).items() if value is not None},
-        "aggregates": aggregates,
+        "aggregates": aggregate(queries),
+        "categories": {
+            category: aggregate([query for query in queries if query["category"] == category])
+            for category in sorted({query["category"] for query in queries})
+        },
         "queries": queries,
     }
     if dense_report:
         result["dense"] = dense_report
+    # Measured, so not the same on every run: the build time of the keyword index, the build time of the
+    # embeddings as recorded when they were cached (None when it was not), and the median time of one search.
+    result["timing"] = {
+        "keyword_build_seconds": keyword_seconds,
+        "embedding_build_seconds": embedding_seconds,
+        "median_query_seconds": median(seconds),
+    }
     if rerank_report:
         result["rerank"] = rerank_report
         print(f"reranker: scored {rerank_work['scored']} pairs in {rerank_work['seconds']:.1f} s on"
               f" {rerank_report['device']}, reused {rerank_report['pairs'] - rerank_work['scored']},"
               f" {rerank_work['path']}", file=sys.stderr)
+        result["timing"]["rerank_seconds"] = _first_rerank_seconds(config, rerank_report, rerank_work)
     return result

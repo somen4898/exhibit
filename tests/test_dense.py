@@ -65,7 +65,6 @@ def test_dense_config_ranks_the_chunk_that_shares_the_querys_wording_first(tmp_p
     # Every chunk has a similarity, so all 9 chunks come back.
     assert len(hit["results"]) == 9
     assert result["config"]["embedding_model"] == "fake"
-    assert set(result["aggregates"]) == {"queries", "recall@10", "mrr@10", "ndcg@10"}
 
 
 def test_chunks_with_equal_similarity_are_ranked_by_chunk_id(tmp_path):
@@ -86,6 +85,10 @@ def test_second_run_reuses_the_cached_embeddings_and_gives_the_same_results(tmp_
     # The first run embeds the 9 chunks once; the second embeds only the queries.
     assert (9, "") in first_embedder.embedded
     assert second_embedder.embedded == [(1, "query: ")] * 4
+    # The build time is stored with the embeddings, so the cached run reports the first run's.
+    assert second["timing"]["embedding_build_seconds"] == first["timing"]["embedding_build_seconds"] > 0
+    assert "build_seconds" not in first["dense"]
+    del first["timing"], second["timing"]
     assert second == first
     assert len(list(tmp_path.iterdir())) == 1
 
