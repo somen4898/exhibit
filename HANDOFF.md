@@ -128,11 +128,18 @@ Rule, fixed before the held-out split is scored: take the highest tuning recall 
 - Estimate (input counted as characters / 3, output assumed): held-out split $4.67 ($7.01 with a 1.5 margin), tuning $6.40 ($9.60), all 112 $10.27 ($15.40). The first paid step is `preflight` (27 calls, a few cents), which measures real token use.
 - Stage 2 needs: the owner's yes on the amount (asked 2026-12-20, recommended the held-out split, up to $7; **no answer yet**), an Anthropic API key (none is set), the recommended config above, and `git merge origin/main` on the branch.
 
+### Ticket 10: error analysis (merged, PR #24)
+
+- `exhibit error-listing`, `record-error-labels`, `error-analysis` (each about 20 s from caches, `--extra dense`) write `docs/results/error-listing.md` and `docs/results/error-analysis.md`; labels are recorded in `golden/error_labels.jsonl`, the prose reading in `golden/error_notes.md`. `exhibit.errors.RECOMMENDED` is the config constant. The orchestrator regenerated the analysis and it was byte-identical.
+- The recommended config fails 11 of 66 tuning queries. Causes: ranking 5 (a relevant chunk was in the reranker's 50 and ended below 10; two were demoted from dense ranks 2 and 5), right opinion but wrong passage 3 (dense ranks 71, 155, 170), golden-set error 3 (a top-10 chunk answers the query and is not a gold span), split across chunks 0, vocabulary mismatch 0, wrong opinion 0. Every failure retrieved the gold opinion.
+- Labels: first pass claude-fable-5-2, separate reviewer claude-opus-5-5 (stands); they agreed on 10 of 11.
+- Three missed holes, not added (golden set stays v3): two were never reviewed because the hole listing left out merged passages that hold a gold span; one the confirmation pass had rejected. Tuning recall would be 0.8636 to 0.8788 with them counted. A limitation for the README.
+- Generic queries: 5 of 5 are hits on v3, 1 of 5 on mined spans only.
+
 ### Running now (2026-12-20)
 
 - Ticket 09 (recommendation write-up, held-out table, gate on the recommended config or the written fallback, the red pull request): workspace "Exhibit 09" (`25a7dca6-b231-4475-bf2a-cb9b34584747`), branch `ticket-09-final-results`.
-- Ticket 10 (error analysis of the recommended config on tuning), started in parallel because the recommended config is already fixed: workspace "Exhibit 10" (`bd66e0d7-40fe-476f-aaf9-d7b9ca605c20`), branch `ticket-10-error-analysis`.
-- Ticket 11 stage 2 waits (see above), workspace "Exhibit 11" (`037c85c1-877c-476d-beb1-6311ae357907`). Ticket 12 (README) waits on 10 and 11.
+- Ticket 11 stage 2 waits on the owner (see above), workspace "Exhibit 11" (`037c85c1-877c-476d-beb1-6311ae357907`). Ticket 12 (README) waits on 09 and 11.
 - Prompts are in `.scratch/prompts/` on the main checkout (git-ignored).
 
 ## How to work
