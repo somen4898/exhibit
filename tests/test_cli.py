@@ -54,3 +54,13 @@ def test_evaluate_refuses_a_dense_config_without_an_embedding_model():
     )
     assert run.returncode == 2
     assert "--embedding-model" in run.stderr
+
+
+def test_evaluate_refuses_a_hybrid_config_without_an_embedding_model():
+    run = subprocess.run(
+        [sys.executable, "-m", "exhibit", "evaluate", "--retrieval", "hybrid",
+         "--corpus", FIXTURES / "corpus", "--golden-set", FIXTURES / "golden_set.jsonl"],
+        capture_output=True, text=True,
+    )
+    assert run.returncode == 2
+    assert "--embedding-model" in run.stderr
