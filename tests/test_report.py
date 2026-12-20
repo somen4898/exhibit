@@ -158,6 +158,7 @@ def test_a_reranked_step_reports_its_pairs_and_can_be_compared_with_two_earlier_
     assert compared_with == ["dense, fake", "keyword"] * 2  # top 10, and within the budget
     assert "- **Added step:** a note." in report
     assert '- **Best method:** at chunk size 200 the config with the highest recall@10, ties broken by MRR@10, is "dense, fake".' in report
+    assert f'Its difference in recall@10 from "keyword" is {WITHIN_NOISE}.' in report
 
 
 def test_only_the_best_method_may_be_run_at_another_chunk_size(tmp_path):

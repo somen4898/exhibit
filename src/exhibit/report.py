@@ -106,6 +106,10 @@ def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedde
             raise ValueError(f"{name!r} is at chunk size {config.chunk_size} but is not the best method at "
                                  f"chunk size {own_size}, which is {best_name!r}")
 
+    best_readings = [
+        (compared_with, paired_comparison(results[compared_with], results[best_name])["reading"])
+        for name, _, earlier in ladder if name == best_name for compared_with in earlier
+    ]
     categories = next(iter(results.values()))["categories"]
     parts = [
         "# The config ladder on the tuning split",
@@ -128,7 +132,8 @@ def ladder_report(ladder, golden_set, corpus, corpus_manifest_hash, load_embedde
             "5,000, 10,000 and 20,000 characters.",
             f"- **Best method:** at chunk size {own_size:,} the config with the highest recall@10, ties broken by "
             f"MRR@10, is \"{best_name}\". It is the only method run at other chunk sizes. This picks what to run at "
-            "other sizes; it is not a recommendation.",
+            "other sizes; it is not a recommendation."
+            + "".join(f" Its difference in recall@10 from \"{compared_with}\" is {reading}." for compared_with, reading in best_readings),
             *notes,
         ]),
         "## Configs",
