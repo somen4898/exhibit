@@ -126,7 +126,7 @@ Rule, fixed before the held-out split is scored: take the highest tuning recall 
 
 - Branch `ticket-11-answer-grading`, workspace "Exhibit 11": `src/exhibit/answers.py` and `exhibit answers estimate|preflight|run|sample|validate`, tested offline with a fake client; the `anthropic` SDK is the optional extra `answers`. No API call has been made.
 - Estimate (input counted as characters / 3, output assumed): held-out split $4.67 ($7.01 with a 1.5 margin), tuning $6.40 ($9.60), all 112 $10.27 ($15.40). The first paid step is `preflight` (27 calls, a few cents), which measures real token use.
-- Stage 2 needs: the owner's yes on the amount (asked 2026-12-20, recommended the held-out split, up to $7; **no answer yet**), an Anthropic API key (none is set), the recommended config above, and `git merge origin/main` on the branch.
+- **Owner decision, 2026-12-20: the paid part will not be run.** There is no stage 2. The worker is wrapping the ticket up as built and tested offline, never run; the README must say no answer-quality number exists and the judge is unvalidated.
 
 ### Ticket 10: error analysis (merged, PR #24)
 
@@ -139,7 +139,7 @@ Rule, fixed before the held-out split is scored: take the highest tuning recall 
 ### Running now (2026-12-20)
 
 - Ticket 09 (recommendation write-up, held-out table, gate on the recommended config or the written fallback, the red pull request): workspace "Exhibit 09" (`25a7dca6-b231-4475-bf2a-cb9b34584747`), branch `ticket-09-final-results`.
-- Ticket 11 stage 2 waits on the owner (see above), workspace "Exhibit 11" (`037c85c1-877c-476d-beb1-6311ae357907`). Ticket 12 (README) waits on 09 and 11.
+- Ticket 11 wrap-up without the paid part (see above), workspace "Exhibit 11" (`037c85c1-877c-476d-beb1-6311ae357907`). Ticket 12 (README) waits on 09 and 11.
 - Prompts are in `.scratch/prompts/` on the main checkout (git-ignored).
 
 ## How to work
@@ -156,7 +156,7 @@ The build is run from Paradev. The repo is the Paradev project `exhibit` (projec
 
 - The user is not a lawyer and not deeply technical. Explain in plain terms, make technical choices yourself, and bring them only decisions that are theirs: review work, money, and going public.
 - The user decided the golden set is model-reviewed, not human-reviewed (ADR-0002, amended). Tickets 03, 08, 10 and 11 say they need the human reviewer; they don't. A model reviewer does that work in a separate pass, and its model id is recorded. Never write "human-reviewed" anywhere. Offer the user an optional spot check of 20 random items in ticket 03.
-- Ticket 11 spends money (about $6 estimated). Show the measured cost and get a yes first.
+- Ticket 11: the owner declined the paid runs on 2026-12-20. Do not make any paid API call.
 - The triage labels were deliberately not created, so tickets carry no `ready-for-agent` label.
 - The repo is public (owner's decision, 2026-12-20), before the README and results are finished. The README must not overclaim in the meantime.
 - The Find Case Law site asks AI agents not to fetch from it. Not needed for this project; don't.
