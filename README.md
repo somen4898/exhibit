@@ -111,7 +111,7 @@ uv run exhibit error-analysis --corpus DATA/opinions --cache-dir DATA/index    #
 
 ```
 uv sync --extra answers                                                    # the Anthropic SDK; not in the default install
-uv run exhibit answers estimate --corpus DATA/opinions --split held-out    # a dry run: prints calls, tokens and dollars, makes no call
+uv run exhibit answers estimate --corpus DATA/opinions --manifest golden/corpus_manifest.json --split held-out    # a dry run: prints calls, tokens and dollars, makes no call
 ```
 
 ## The baseline and the gate
