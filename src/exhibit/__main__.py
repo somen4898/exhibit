@@ -68,8 +68,12 @@ def main(argv=None):
     baseline_command.add_argument("--corpus", required=True, help="directory of <opinion id>.txt files")
     baseline_command.add_argument("--manifest", default="golden/corpus_manifest.json")
     baseline_command.add_argument("--golden-set", default="golden/golden_set.jsonl")
-    baseline_command.add_argument("--config", default="golden/gate_config.json", help="the gate config")
-    baseline_command.add_argument("--out", default="golden/baseline.json")
+    baseline_command.add_argument("--config", default="golden/gate_config.json", help="the gate config record")
+    baseline_command.add_argument("--gate", choices=("ci", "recommended"), default="ci",
+                                  help="which config of the record: the one CI checks, or the recommended config")
+    baseline_command.add_argument("--cache-dir", default="data/index", help="where chunk embeddings and reranker scores are kept")
+    baseline_command.add_argument("--device", help="where the models of the recommended config run, e.g. cpu or mps")
+    baseline_command.add_argument("--out", help="default golden/baseline.json, or golden/baseline-recommended.json")
     baseline_command.set_defaults(run=run_baseline)
 
     report_command = subcommands.add_parser(

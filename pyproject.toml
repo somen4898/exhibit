@@ -32,6 +32,7 @@ dev = [
 testpaths = ["tests"]
 markers = [
     "gate: the gate on the real corpus; select it with `-m gate` and set EXHIBIT_CORPUS",
+    "recommended_gate: the gate on the recommended config, with models; select it with `-m recommended_gate`",
     "data: needs the whole data directory, mining output included; select it with `-m data` and set EXHIBIT_DATA",
 ]
-addopts = "-m 'not gate and not data'"
+addopts = "-m 'not gate and not recommended_gate and not data'"

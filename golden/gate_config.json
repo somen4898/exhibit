@@ -1,1 +1,12 @@
-{"chunk_size": 1000, "retrieval": "keyword"}
+{
+ "ci": {
+  "chunk_size": 1000,
+  "retrieval": "keyword"
+ },
+ "recommended": {
+  "chunk_size": 1000,
+  "retrieval": "dense",
+  "embedding_model": "freelawproject/modernbert-embed-base_finetune_512",
+  "reranker": "BAAI/bge-reranker-v2-m3"
+ }
+}
