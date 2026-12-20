@@ -85,6 +85,17 @@ Design is finished and approved (2026-12-19). The build is under way, one ticket
 - Over-limit chunks at chunk size 1000: bge-small 4 of 56,603 (truncated to 512 tokens); FLP 0.
 - For ticket 09: a dense gate config needs CI to install `--extra dense` (Linux torch from PyPI is large; look at a CPU-only index), to cache `data/index` and the model files, and to expect a CPU cache key.
 
+### Ticket 06: hybrid fusion and reranker (merged, PR #20)
+
+- `Config` gains `reranker: str | None = None`; `retrieval` also takes `hybrid`. `evaluate(config, golden_set, corpus, embedder=None, cache_dir="data/index", reranker=None)`. A reranked result has `rerank: {cache_key, device, max_tokens, pairs, over_limit, reordered, hits_gained, hits_lost}`.
+- Hybrid: reciprocal rank fusion (k 60) of the top 100 of keyword and the top 100 of dense, `fuse` in `evaluate.py`, ties to the lower chunk id. Needs `--embedding-model`.
+- Reranker: `BAAI/bge-reranker-v2-m3` (`src/exhibit/rerank.py`) re-sorts the top 50 of any retrieval method; its top 10 are the results. Raw scores, input limit 512 tokens, over-limit pairs counted and truncated. Installs with `--extra dense`. Model files are now in `<data>/hf` (2.27 GB).
+- Reranker cache: `<data>/index/rerank-e37da7c4effab6db.json` (MPS). An entry is one query plus its exact list of 50 chunks, so every new chunk size or retrieval method costs about 330 s per 66 queries on MPS; cached runs take 14 to 20 s. Run reranker configs one at a time: two runs writing the file at once lose each other's entries.
+- Run: add `--retrieval hybrid` and/or `--reranker BAAI/bge-reranker-v2-m3` to the evaluate command of ticket 05.
+- Tuning split, chunk size 1000, FLP model (recall@10 / MRR@10 / nDCG@10), re-run by the orchestrator: hybrid 0.3939 / 0.2020 / 0.2480; hybrid + reranker 0.6212 / 0.3462 / 0.4120; dense + reranker 0.6364 / 0.3480 / 0.4180. Hybrid alone is below dense alone (0.5303): keyword search is weak here and fusion drags dense down. The reranker changed the top 10 of 66 of 66 queries.
+- Not done: no CPU reranker run (ticket 09 would need a CPU cache key and timing; the prototype measured about 6 pairs a second), hybrid with bge-small not run.
+- Orchestrator decision for ticket 07: the ladder gets one step beyond the spec's, dense plus reranker at 1000, because the spec's ladder would otherwise hide the strongest config.
+
 ## How to work
 
 The build is run from Paradev. The repo is the Paradev project `exhibit` (project id `4b5a664b-6579-464c-9216-41ae16263c7b`).

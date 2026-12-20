@@ -82,7 +82,13 @@ A contiguous piece of one opinion that the search can return, carrying its own s
 _Avoid_: passage, segment, split
 
 **Config**:
-One complete search setup: chunk size, retrieval method, the embedding model when retrieval is dense, and whether results are reranked.
+One complete search setup: chunk size, retrieval method (keyword, dense or hybrid), the embedding model when retrieval is dense or hybrid, and the reranker if results are reranked.
+
+**Hybrid**:
+A retrieval method that merges the results of keyword search and dense search by reciprocal rank fusion.
+
+**Reranker**:
+A model that reads a query together with each of the top results of a retrieval method and re-sorts them.
 _Avoid_: pipeline, variant, system, model
 
 **Relevant**:
