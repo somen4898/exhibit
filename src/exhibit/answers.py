@@ -300,12 +300,20 @@ def grade_answers(run, golden_set, passages, client, cache, models=CLAUDE):
     """
     call, used = _counting(client, cache)
     generator, judge_model = models
-    answers, errors = [], []
+    # Every answer first, then every verdict: a machine that holds one local model at a time swaps once per run.
+    responses = []
     for item in golden_set:
+        try:
+            responses.append(call(generator_request(item["query"], passages[item["id"]], generator)))
+        except CallFailed as error:
+            responses.append(error)
+    answers, errors = [], []
+    for item, generated in zip(golden_set, responses):
         row = {"id": item["id"], "category": item["category"], "query": item["query"],
                "passages": passages[item["id"]], "status": "ok"}
         try:
-            generated = call(generator_request(item["query"], row["passages"], generator))
+            if isinstance(generated, CallFailed):
+                raise generated
             row["answer"] = generated["text"].strip()
             if generated["stop_reason"] != "end_turn":
                 row["status"] = f"generator stopped: {generated['stop_reason']}"

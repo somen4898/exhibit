@@ -424,3 +424,11 @@ def test_the_command_line_runs_on_the_local_models_with_local(tmp_path, monkeypa
     printed = capsys.readouterr().out
     assert "generator: qwen3.5:9b  judge: gemma3:12b" in printed and "$0.00" in printed
     assert client.calls and "anthropic" not in sys.modules
+
+
+def test_a_run_generates_every_answer_before_it_judges_any():
+    client = FakeClient()
+    result = graded("gold", client)
+    kinds = ["judge" if "format" in request["output_config"] else "generator" for request in client.calls]
+    assert kinds == ["generator"] * 4 + ["judge"] * 8  # one model swap per run on a machine that holds one model
+    assert [row["id"] for row in result["answers"]] == [item["id"] for item in GOLDEN_SET]
