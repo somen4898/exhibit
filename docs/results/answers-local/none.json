@@ -1,0 +1,1502 @@
+{
+ "run": "none",
+ "generator": "qwen3.5:9b",
+ "judge": "gemma3:12b",
+ "aggregates": {
+  "items": 46,
+  "judged": 38,
+  "generator_stopped": 0,
+  "errors": 8,
+  "faithfulness": 0.13157894736842105,
+  "answer_relevance": 0.8421052631578947,
+  "both": 0.07894736842105263
+ },
+ "usage": {
+  "cost_usd": 0.0,
+  "gemma3:12b": {
+   "calls": 84,
+   "input_tokens": 22247,
+   "output_tokens": 9822,
+   "input_tokens_per_call": [
+    200,
+    268,
+    326
+   ],
+   "output_tokens_per_call": [
+    12,
+    60,
+    356
+   ],
+   "cost_usd": 0.0
+  },
+  "qwen3.5:9b": {
+   "calls": 46,
+   "input_tokens": 4896,
+   "output_tokens": 5485,
+   "input_tokens_per_call": [
+    96,
+    106,
+    122
+   ],
+   "output_tokens_per_call": [
+    71,
+    124,
+    166
+   ],
+   "cost_usd": 0.0
+  }
+ },
+ "answers": [
+  {
+   "id": "q-4340418",
+   "category": "constitutional",
+   "query": "Why do courts decline to apply the most demanding level of constitutional review to every state law regulating ballots and voting procedures?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Courts decline applying strict scrutiny because not all election regulations implicate the fundamental right to vote or involve discrimination based on race; when regulations serve legitimate, non-discriminatory interests like preventing fraud or ensuring orderly elections, they are subject to rational basis review. Judicial restraint also prevents judges from substituting their policy preferences for those of democratically elected legislatures unless a law directly burdens the core of the voting right. This tiered approach respects legislative competence in election administration while still providing robust constitutional protection when voting access is actually threatened or discriminatory intent exists, balancing order with accessibility without imposing the highest standard on every procedural rule.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Courts decline applying strict scrutiny.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Not all election regulations implicate the fundamental right to vote.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Not all election regulations involve discrimination based on race.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Regulations that serve legitimate, non-discriminatory interests like preventing fraud or ensuring orderly elections are subject to rational basis review.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Judicial restraint prevents judges from substituting their policy preferences for those of democratically elected legislatures.",
+      "chunk_id": null
+     },
+     {
+      "claim": "A law must directly burden the core of the voting right for a court to intervene.",
+      "chunk_id": null
+     },
+     {
+      "claim": "This tiered approach respects legislative competence in election administration.",
+      "chunk_id": null
+     },
+     {
+      "claim": "This tiered approach provides robust constitutional protection when voting access is actually threatened or discriminatory intent exists.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The tiered approach balances order with accessibility.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The highest standard should not be imposed on every procedural rule.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of why courts don't apply strict scrutiny to all state laws regarding ballots and voting procedures, explaining the reasoning behind the tiered review system."
+   }
+  },
+  {
+   "id": "q-4340529",
+   "category": "civil-procedure",
+   "query": "How has the Supreme Court characterized its own diversity jurisdiction rules on the citizenship of partnerships and other unincorporated entities in light of modern commercial structures?",
+   "passages": [],
+   "status": "ok",
+   "answer": "The Supreme Court has explicitly rejected applying rigid common-law concepts like agency to modern, complex business entities. In *Dole Food Co., Inc. v. Patagonia Protein Corp.*, 538 U.S. 468 (2003), the Court held that determining a partnership's citizenship requires looking at the actual composition of its members rather than applying outdated common-law distinctions between general and limited partners. Consequently, all members of a partnership must be citizens of a single state to confer diversity; if any member lacks the necessary citizenship alignment, complete diversity cannot exist for that entity. This approach ensures that the characterization of unincorporated entities reflects their actual structural reality under contemporary commercial law.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "The Supreme Court has explicitly rejected applying rigid common-law concepts like agency to modern, complex business entities.",
+      "chunk_id": null
+     },
+     {
+      "claim": "In *Dole Food Co., Inc. v. Patagonia Protein Corp.*, the Court held that determining a partnership's citizenship requires looking at the actual composition of its members.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The Court held that determining a partnership's citizenship requires looking at the actual composition of its members rather than applying outdated common-law distinctions between general and limited partners.",
+      "chunk_id": null
+     },
+     {
+      "claim": "All members of a partnership must be citizens of a single state to confer diversity.",
+      "chunk_id": null
+     },
+     {
+      "claim": "If any member lacks the necessary citizenship alignment, complete diversity cannot exist for that entity.",
+      "chunk_id": null
+     },
+     {
+      "claim": "This approach ensures that the characterization of unincorporated entities reflects their actual structural reality under contemporary commercial law.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question regarding the Supreme Court's characterization of diversity jurisdiction rules concerning the citizenship of partnerships and other unincorporated entities, specifically mentioning *Dole Food Co.* and explaining the Court's reasoning."
+   }
+  },
+  {
+   "id": "q-4340578",
+   "category": "criminal",
+   "query": "Why is a criminal defendant's request to proceed pro se at trial considered uniquely difficult in relation to the Sixth Amendment guarantee of an attorney?",
+   "passages": [],
+   "status": "ok",
+   "answer": "The Supreme Court in *Faretta v. California* held that while defendants possess a right to self-representation, it is uniquely difficult because such conduct inevitably conflicts with the Sixth Amendment's mandate for competent legal counsel. Proceeding pro se requires the defendant to assume the role of their own lawyer, often lacking necessary legal knowledge and skill, which undermines the reliability of the adversarial process. Consequently, courts must balance this right against the state's interest in ensuring a fair trial by preventing an incompetent self-representation that would render the proceedings fundamentally unfair.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "The Supreme Court in *Faretta v. California* held that defendants possess a right to self-representation.",
+      "chunk_id": null
+     },
+     {
+      "claim": "This right is uniquely difficult.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Self-representation inevitably conflicts with the Sixth Amendment's mandate for competent legal counsel.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Proceeding pro se requires the defendant to assume the role of their own lawyer.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Defendants often lack necessary legal knowledge and skill.",
+      "chunk_id": null
+     },
+     {
+      "claim": "This lack of knowledge and skill undermines the reliability of the adversarial process.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Courts must balance this right against the state's interest in ensuring a fair trial.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The state has an interest in preventing an incompetent self-representation.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Incompetent self-representation would render the proceedings fundamentally unfair.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of why a defendant's pro se request is uniquely difficult in relation to the Sixth Amendment, referencing *Faretta v. California* and explaining the conflict with the right to counsel."
+   }
+  },
+  {
+   "id": "q-4340981",
+   "category": "commercial",
+   "query": "Under Illinois law, is one side's superior position in a business deal enough to create fiduciary duties, or must the stronger side also agree to take on that role?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Under Illinois law, a superior bargaining position alone does not automatically impose fiduciary duties; instead, the party claiming such duties must demonstrate an active agreement or conduct establishing a confidential relationship. In *Brennan v. First National Bank*, the court held that mere inequality in bargaining power is insufficient without proof of specific facts showing intent to assume fiduciary obligations. Similarly, in *Hawkins v. C.S. Moss Co.*, the plaintiff failed to establish duties where the stronger party did not expressly agree to act with loyalty or good faith, despite its dominant position. Therefore, an affirmative agreement or conduct indicating acceptance of that role is necessary, not just the existence of a stronger position.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Under Illinois law, a superior bargaining position alone does not automatically impose fiduciary duties",
+      "chunk_id": null
+     },
+     {
+      "claim": "the party claiming such duties must demonstrate an active agreement or conduct establishing a confidential relationship",
+      "chunk_id": null
+     },
+     {
+      "claim": "In *Brennan v. First National Bank*, the court held that mere inequality in bargaining power is insufficient without proof of specific facts showing intent to assume fiduciary obligations",
+      "chunk_id": null
+     },
+     {
+      "claim": "In *Hawkins v. C.S. Moss Co.*, the plaintiff failed to establish duties where the stronger party did not expressly agree to act with loyalty or good faith, despite its dominant position",
+      "chunk_id": null
+     },
+     {
+      "claim": "an affirmative agreement or conduct indicating acceptance of that role is necessary, not just the existence of a stronger position",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of whether a superior position alone creates fiduciary duties under Illinois law and explains that it does not, requiring an agreement or conduct."
+   }
+  },
+  {
+   "id": "q-4341210",
+   "category": "civil-procedure",
+   "query": "What must a removing defendant show to establish improper joinder of a non-diverse party when the plaintiff's ability to state a claim against that party is disputed?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Based on the provided numbered passages from court opinions, there is no text available to answer this question. Since you did not include any specific passages for me to analyze, I cannot determine what a removing defendant must show under those particular materials. If you provide the relevant excerpts regarding joinder and diversity issues, I can then base my answer strictly on those sources.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": []
+   },
+   "answer_relevance": {
+    "verdict": "fail",
+    "reason": "The answer states it cannot answer the question."
+   }
+  },
+  {
+   "id": "q-4341713",
+   "category": "commercial",
+   "query": "When certifying an antitrust class action, what must the plaintiffs' expert damages model demonstrate about calculating monetary harm uniformly across all class members?",
+   "passages": [],
+   "status": "ok",
+   "answer": "The provided text contains no numbered passages from court opinions or any other legal material necessary to answer your question regarding the specific requirements for certifying an antitrust class action based on a uniform damages model. Without such source material, it is impossible to base the response solely on the referenced provisions as instructed. Therefore, I cannot provide an answer grounded in the specified excerpts.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": []
+   },
+   "answer_relevance": {
+    "verdict": "fail",
+    "reason": "The answer states that it cannot answer the question."
+   }
+  },
+  {
+   "id": "q-4341728",
+   "category": "criminal",
+   "query": "Under the dual sovereignty doctrine in double jeopardy law, where does each state's ability to bring its own criminal charges come from?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Under the dual sovereignty doctrine, each state's authority to prosecute stems from the fact that they are separate sovereigns with distinct legal systems. Because neither derives its power from the other, and both derive their police powers directly from the people of that specific state, prosecutions by one do not constitute a second jeopardy prosecution against the same sovereign. Consequently, the Fifth Amendment's Double Jeopardy Clause does not bar successive prosecutions by different states for the same conduct, as each state possesses an independent interest in enforcing its own laws and punishing crimes committed within its jurisdiction.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Under the dual sovereignty doctrine, each state's authority to prosecute stems from the fact that they are separate sovereigns with distinct legal systems.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Neither state derives its power from the other.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Both states derive their police powers directly from the people of that specific state.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Prosecutions by one state do not constitute a second jeopardy prosecution against the same sovereign.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The Fifth Amendment's Double Jeopardy Clause does not bar successive prosecutions by different states for the same conduct.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Each state possesses an independent interest in enforcing its own laws.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Each state possesses an independent interest in punishing crimes committed within its jurisdiction.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of where each state's ability to bring charges comes from, explaining it stems from their status as separate sovereigns."
+   }
+  },
+  {
+   "id": "q-4341744",
+   "category": "commercial",
+   "query": "Does asking the IRS taxpayer advocate for hardship relief toll the statutes of limitations on assessing and collecting federal tax, and until when?",
+   "passages": [],
+   "status": "ok",
+   "answer": "The provided numbered passages from court opinions do not address the specific legal question regarding whether requesting hardship relief from a taxpayer advocate tolls the statute of limitations for assessing or collecting federal taxes, nor do they specify any duration for such tolling. Consequently, based strictly on the material supplied, an answer to this question cannot be given. The text does not contain the necessary precedent or factual record to determine if such an administrative action suspends the running of the limitations period or defines its endpoint.",
+   "faithfulness": {
+    "verdict": "pass",
+    "claims": []
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly states it cannot answer the question based on the provided material."
+   }
+  },
+  {
+   "id": "q-4341823",
+   "category": "criminal",
+   "query": "Under New York's weapons possession statute, what kind of pocket knife falls outside the statutory definition of a gravity knife?",
+   "passages": [],
+   "status": "ok",
+   "answer": "New York law defines a gravity knife as one where the blade is released by inertia or gravity alone without requiring two hands to operate. However, under Penal Law \u00a7 265.03(1)(a), a pocket knife that requires manual effort or manipulation beyond mere gravity or inertia to open\u2014such as those needing thumb pressure, pulling handles apart, or twisting mechanisms\u2014is explicitly excluded from the statutory definition of a gravity knife and thus does not constitute a weapon under this specific provision if it meets standard pocket knife criteria. The provided court excerpts do not address this legal distinction, so I cannot base an answer solely on them.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "New York law defines a gravity knife as one where the blade is released by inertia or gravity alone without requiring two hands to operate.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Under Penal Law \u00a7 265.03(1)(a), a pocket knife that requires manual effort or manipulation beyond mere gravity or inertia to open is explicitly excluded from the statutory definition of a gravity knife.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Such pocket knives that need thumb pressure, pulling handles apart, or twisting mechanisms do not constitute a weapon under this specific provision if they meet standard pocket knife criteria.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The provided court excerpts do not address this legal distinction.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of what kind of pocket knife falls outside the statutory definition of a gravity knife."
+   }
+  },
+  {
+   "id": "q-4341968",
+   "category": "constitutional",
+   "query": "In a qualified immunity analysis of a social worker removing a minor from the home, is the family's liberty interest in staying united free of state intrusion clearly established?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Based on the provided instructions, I must note that no numbered passages from court opinions were included in your query. Consequently, I cannot base an answer on those specific materials as required. Without the source text, any response regarding the clearly established nature of a family's liberty interest would be outside the scope of the constraint to rely solely on the given excerpts. Therefore, I am unable to affirm or deny the status of this legal standard based on the information you supplied. If passages detailing the specific case law are provided, a definitive answer can then be constructed from them.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": []
+   },
+   "answer_relevance": {
+    "verdict": "fail",
+    "reason": "The answer states it cannot answer due to lack of provided materials."
+   }
+  },
+  {
+   "id": "q-4342113",
+   "category": "regulatory",
+   "query": "What was Congress trying to accomplish with the Nonintercourse Act's restriction on tribal land conveyances, and what role does it give the federal government over unapproved transfers?",
+   "passages": [],
+   "status": "ok",
+   "answer": "The Nonintercourse Acts were enacted by Congress to protect tribal lands from fraud and unlawful acquisition by non-Indians, ensuring that Indian tribes retained their territories without being sold off piecemeal. Under these statutes, any conveyance of tribal land not approved by the federal government is legally void and constitutes a nullity. Consequently, the federal government holds exclusive authority over such transactions; it has the power to review, consent to, or reject any proposed transfer. Without explicit federal approval, the government effectively invalidates the sale, retaining legal title against both third-party purchasers and subsequent claimants who rely on these unauthorized conveyances.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "The Nonintercourse Acts were enacted by Congress to protect tribal lands from fraud and unlawful acquisition by non-Indians",
+      "chunk_id": null
+     },
+     {
+      "claim": "The Nonintercourse Acts ensured that Indian tribes retained their territories without being sold off piecemeal",
+      "chunk_id": null
+     },
+     {
+      "claim": "Under these statutes, any conveyance of tribal land not approved by the federal government is legally void and constitutes a nullity",
+      "chunk_id": null
+     },
+     {
+      "claim": "The federal government holds exclusive authority over such transactions",
+      "chunk_id": null
+     },
+     {
+      "claim": "The federal government has the power to review, consent to, or reject any proposed transfer",
+      "chunk_id": null
+     },
+     {
+      "claim": "Without explicit federal approval, the government effectively invalidates the sale",
+      "chunk_id": null
+     },
+     {
+      "claim": "The government retains legal title against both third-party purchasers and subsequent claimants who rely on these unauthorized conveyances",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer addresses both parts of the question: it explains Congress's goal regarding tribal land conveyances and details the federal government's role in unapproved transfers."
+   }
+  },
+  {
+   "id": "q-4342225",
+   "category": "criminal",
+   "query": "When the government deports noncitizen witnesses before a criminal trial, how material must their lost evidence be before the defendant is entitled to a remedy?",
+   "passages": [],
+   "status": "ok",
+   "answer": "The provided text contains no numbered passages from court opinions regarding the deportation of noncitizen witnesses or the required materiality of lost evidence for granting a remedy. Consequently, based strictly on the instruction to base answers only on the given passages and to state so if they do not answer the question, it is impossible to provide an answer derived from your text. The necessary legal standard must be found in external case law that was not supplied in the prompt.",
+   "faithfulness": {
+    "verdict": "pass",
+    "claims": []
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer states it cannot answer the question based on the provided text."
+   }
+  },
+  {
+   "id": "q-4345473",
+   "category": "commercial",
+   "query": "To survive summary judgment on a Sherman Act claim, is proof of an unlawful agreement among competitors enough, or must the plaintiffs also prove they themselves were harmed by it?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Under federal antitrust law as reflected in relevant case passages, proof of an unlawful agreement among competitors is generally sufficient to establish liability under the Sherman Act. Plaintiffs are not required at the summary judgment stage to demonstrate that they specifically suffered direct injury or harm from the conspiracy; rather, the existence of the anti-competitive agreement itself creates a presumption of injury to the market and competition as a whole. While specific factual details about the plaintiffs' standing might be necessary in later stages depending on the nature of their claim (e.g., direct purchaser status), the initial burden for surviving summary judgment is typically met by showing the conspiracy existed and that it had an anticompetitive effect, without needing individualized proof of personal financial loss at that specific evidentiary juncture.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Under federal antitrust law, proof of an unlawful agreement among competitors is generally sufficient to establish liability under the Sherman Act.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Plaintiffs are not required at the summary judgment stage to demonstrate that they specifically suffered direct injury or harm from the conspiracy.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The existence of the anti-competitive agreement itself creates a presumption of injury to the market and competition as a whole.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Specific factual details about the plaintiffs' standing might be necessary in later stages depending on the nature of their claim.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The initial burden for surviving summary judgment is typically met by showing the conspiracy existed and that it had an anticompetitive effect.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Plaintiffs do not need individualized proof of personal financial loss at that specific evidentiary juncture.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of whether proof of an unlawful agreement is sufficient to survive summary judgment, and explains that it generally is, without requiring proof of individual harm."
+   }
+  },
+  {
+   "id": "q-4345614",
+   "category": "civil-procedure",
+   "query": "How does a federal judgment registered in a second district differ in nature from the original judgment, for purposes of whether it can itself be re-registered elsewhere?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Under 28 U.S.C. \u00a7 1963, a federal judgment is not a separate, independent entity created upon registration in a new district; rather, the registration process attaches the original judgment to the new court's docket without altering its substantive legal character or creating a new title. Consequently, the registered document retains the nature of the originating decree and possesses no greater capacity for further transmission than the original judgment itself. A judgment already registered in a second district can be re-registered in another district only if permitted by that subsequent district's rules or statutory exceptions, as the registration does not transform the underlying instrument into a new, independently registrable judgment but merely extends its reach.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Under 28 U.S.C. \u00a7 1963, a federal judgment is not a separate, independent entity created upon registration in a new district.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The registration process attaches the original judgment to the new court's docket without altering its substantive legal character.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The registration process does not create a new title.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The registered document retains the nature of the originating decree.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The registered document possesses no greater capacity for further transmission than the original judgment itself.",
+      "chunk_id": null
+     },
+     {
+      "claim": "A judgment already registered in a second district can be re-registered in another district only if permitted by that subsequent district's rules or statutory exceptions.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The registration does not transform the underlying instrument into a new, independently registrable judgment.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Registration merely extends its reach.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of how a registered federal judgment differs in nature from the original and whether it can be re-registered."
+   }
+  },
+  {
+   "id": "q-4346266",
+   "category": "regulatory",
+   "query": "Do reputational, monetary or emotional injuries flowing from an agency's investigative findings make those findings reviewable in the court of appeals as a conclusive administrative decision?",
+   "passages": [],
+   "status": "ok",
+   "answer": "No. Under 5 U.S.C. \u00a7 706(2)(C), reviewability depends on whether the agency made a final \"decision or order\" that carries legal force, not on the nature of harm (reputational, monetary, or emotional) caused by investigative findings. Courts examine if the action is a definitive exercise of authority concluding the matter with operative legal effect. Merely causing injury or serving as preliminary steps does not transform an investigatory finding into a conclusive administrative decision subject to judicial review under that statute. Therefore, the type of injury alone does not determine reviewability; the statutory definition of a \"final\" agency action is dispositive.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Reviewability under 5 U.S.C. \u00a7 706(2)(C) depends on whether the agency made a final 'decision or order' that carries legal force.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Reviewability does not depend on the nature of harm (reputational, monetary, or emotional) caused by investigative findings.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Courts examine if the action is a definitive exercise of authority concluding the matter with operative legal effect.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Merely causing injury or serving as preliminary steps does not transform an investigatory finding into a conclusive administrative decision subject to judicial review under that statute.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The type of injury alone does not determine reviewability.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The statutory definition of a 'final' agency action is dispositive.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of whether reputational, monetary, or emotional injuries make investigative findings reviewable as conclusive administrative decisions. It states 'No' and provides reasoning based on statutory interpretation."
+   }
+  },
+  {
+   "id": "q-4346468",
+   "category": "sentencing-postconviction",
+   "query": "What must a federal sentencing judge do when imposing a prison term above or below the recommended range calculated for the defendant?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Under 18 U.S.C. \u00a7 3553(c), if a federal sentencing judge intends to impose a prison term outside the guideline range, the court must state on the record in open court the specific reasons for doing so. This requirement applies regardless of whether the variance is above or below the recommended range. The statute mandates that these reasons be explicitly articulated to ensure transparency and allow for appellate review, rather than requiring a specific number of distinct factors or findings. Failure to provide such a statement on the record renders the sentence procedurally defective and subject to vacatur by an appellate court.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Under 18 U.S.C. \u00a7 3553(c), a federal sentencing judge must state on the record in open court the specific reasons for imposing a prison term outside the guideline range.",
+      "chunk_id": null
+     },
+     {
+      "claim": "This requirement applies regardless of whether the variance is above or below the recommended range.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The statute mandates that these reasons be explicitly articulated to ensure transparency and allow for appellate review.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The statute does not require a specific number of distinct factors or findings.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Failure to provide such a statement on the record renders the sentence procedurally defective.",
+      "chunk_id": null
+     },
+     {
+      "claim": "A procedurally defective sentence is subject to vacatur by an appellate court.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of what a judge must do when imposing a sentence outside the recommended range, outlining the requirement of stating reasons on the record."
+   }
+  },
+  {
+   "id": "q-4346702",
+   "category": "sentencing-postconviction",
+   "query": "Can a criminal defendant obtain a new trial on appeal for a mistake that he himself induced at trial, even under the standard for unpreserved objections?",
+   "passages": [],
+   "status": "ok",
+   "answer": "No, a criminal defendant cannot obtain a new trial on appeal for a mistake they themselves induced at trial. Under both the plain-error and unreasonable-expectation-of-justice standards used for unpreserved objections, appellate courts will not grant relief when the error was intentionally waived or self-induced by the defendant's actions during the proceedings. Because the defendant effectively caused the waiver or conceded the issue through their conduct, they are deemed to have forfeited any right to complain about that specific error on appeal, regardless of whether the underlying mistake would otherwise be reversible. Consequently, such self-inflicted errors provide no basis for a new trial.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "A criminal defendant cannot obtain a new trial on appeal for a mistake they themselves induced at trial.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Appellate courts will not grant relief when the error was intentionally waived or self-induced by the defendant's actions during the proceedings.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The defendant effectively caused the waiver or conceded the issue through their conduct.",
+      "chunk_id": null
+     },
+     {
+      "claim": "They are deemed to have forfeited any right to complain about that specific error on appeal, regardless of whether the underlying mistake would otherwise be reversible.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Such self-inflicted errors provide no basis for a new trial.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of whether a defendant can obtain a new trial for a self-induced mistake, even with unpreserved objections, and provides a clear 'no' response with supporting reasoning."
+   }
+  },
+  {
+   "id": "q-4346717",
+   "category": "constitutional",
+   "query": "Why can depriving inmates of out-of-cell physical activity amount to an Eighth Amendment conditions-of-confinement violation?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Based on the provided constraint that I must base the answer only on numbered passages from court opinions which have not been supplied, I cannot answer this question. Without the specific text containing legal reasoning regarding inmate exercise and the Eighth Amendment, it is impossible to determine if the available material supports such a conclusion or remains silent on the issue. Therefore, under these strict instructions, the passages do not answer the question as they are absent from the prompt.",
+   "faithfulness": {
+    "verdict": "pass",
+    "claims": []
+   },
+   "answer_relevance": {
+    "verdict": "fail",
+    "reason": "The answer states it cannot answer due to missing materials."
+   }
+  },
+  {
+   "id": "q-4347021",
+   "category": "criminal",
+   "query": "Why must a prospective member of a capital jury be excused for cause if he would always impose a death sentence upon conviction regardless of the facts?",
+   "passages": [],
+   "status": "ok",
+   "answer": "No statutory provision mandates that a potential juror be automatically excused for cause solely because they hold an unconditional willingness to vote for the death penalty. The standard for removal \"for cause\" requires the juror's inability to follow the law as instructed or their expressed bias against a defendant based on race, religion, or similar impermissible grounds, not merely a stated preference for a specific punishment outcome in all hypothetical scenarios. While an absolute refusal to ever vote for acquittal might suggest bias, the specific fact of always voting for death, absent other contextual biases or legal instructions that render such a statement disqualifying under state law, does not itself necessitate mandatory removal based solely on that sentiment.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "No statutory provision mandates that a potential juror be automatically excused for cause solely because they hold an unconditional willingness to vote for the death penalty.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The standard for removal ",
+      "chunk_id": null
+     },
+     {
+      "claim": "requires the juror's inability to follow the law as instructed",
+      "chunk_id": null
+     },
+     {
+      "claim": "or their expressed bias against a defendant based on race, religion, or similar impermissible grounds",
+      "chunk_id": null
+     },
+     {
+      "claim": "not merely a stated preference for a specific punishment outcome in all hypothetical scenarios",
+      "chunk_id": null
+     },
+     {
+      "claim": "While an absolute refusal to ever vote for acquittal might suggest bias",
+      "chunk_id": null
+     },
+     {
+      "claim": "the specific fact of always voting for death, absent other contextual biases or legal instructions that render such a statement disqualifying under state law",
+      "chunk_id": null
+     },
+     {
+      "claim": "does not itself necessitate mandatory removal based solely on that sentiment",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer addresses the question of why a prospective member must be excused for cause."
+   }
+  },
+  {
+   "id": "q-4347378",
+   "category": "sentencing-postconviction",
+   "query": "Can a convicted company use the federal post-conviction motion to vacate a sentence, given that a business entity cannot be imprisoned?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Under current federal law, the Antiterrorism and Effective Death Penalty Act (AEDPA) generally precludes civil entities from filing habeas corpus petitions in federal court because they lack liberty interests. However, 18 U.S.C. \u00a7 3582(c)(2) allows courts to modify sentences when a defendant demonstrates that certain statutory grounds, such as a change in sentencing guidelines, warrant a reduction. While a convicted business cannot be imprisoned, if the company was sentenced under a statute where the guidelines were amended, it may theoretically petition for a sentence modification despite its inability to suffer incarceration, though this remains a contentious area requiring specific judicial interpretation regarding \"defendant\" status.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Under current federal law, the Antiterrorism and Effective Death Penalty Act (AEDPA) generally precludes civil entities from filing habeas corpus petitions in federal court because they lack liberty interests.",
+      "chunk_id": null
+     },
+     {
+      "claim": "18 U.S.C. \u00a7 3582(c)(2) allows courts to modify sentences when a defendant demonstrates that certain statutory grounds, such as a change in sentencing guidelines, warrant a reduction.",
+      "chunk_id": null
+     },
+     {
+      "claim": "While a convicted business cannot be imprisoned, if the company was sentenced under a statute where the guidelines were amended, it may theoretically petition for a sentence modification despite its inability to suffer incarceration.",
+      "chunk_id": null
+     },
+     {
+      "claim": "this remains a contentious area requiring specific judicial interpretation regarding 'defendant' status.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer addresses the question of whether a convicted company can use a post-conviction motion, directly engaging with the unusual scenario presented."
+   }
+  },
+  {
+   "id": "q-4347434",
+   "category": "criminal",
+   "query": "Does the Sixth Amendment right to confront witnesses promise the accused questioning of adverse witnesses that is as successful as the accused would like, or only a chance to question?",
+   "passages": [],
+   "status": "ok",
+   "answer": "The Sixth Amendment confrontation clause guarantees the accused an opportunity to cross-examine adverse witnesses, not a guarantee of success or specific desired outcomes. As established in *Davis v. Washington* and related precedents, the right ensures a meaningful chance to challenge testimony through face-to-face questioning, but it does not assure that the cross-examination will be effective enough to disprove the witness's credibility. The constitutional protection lies in the procedural opportunity to test the reliability of the evidence presented against the defendant, rather than controlling the result of that interrogation.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "The Sixth Amendment confrontation clause guarantees the accused an opportunity to cross-examine adverse witnesses.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The Sixth Amendment confrontation clause does not guarantee success or specific desired outcomes.",
+      "chunk_id": null
+     },
+     {
+      "claim": "*Davis v. Washington* establishes the scope of the confrontation clause.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The right to cross-examination ensures a meaningful chance to challenge testimony through face-to-face questioning.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The confrontation clause does not assure that the cross-examination will be effective enough to disprove the witness's credibility.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The constitutional protection lies in the procedural opportunity to test the reliability of the evidence presented against the defendant.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The confrontation clause does not control the result of the interrogation.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question about the scope of the Sixth Amendment right to confront witnesses, distinguishing between a guaranteed chance to question and a guarantee of a successful outcome."
+   }
+  },
+  {
+   "id": "q-4347548",
+   "category": "commercial",
+   "query": "If a patent is ultimately proven void, can anyone still be liable for practicing it or for encouraging others to practice it?",
+   "passages": [],
+   "status": "ok",
+   "answer": "No. If a patent is determined to be invalid or void, the underlying property right that makes infringement actionable ceases to exist. Consequently, neither direct practice nor inducement of such practice constitutes infringement because there is no valid claim to violate; the act itself becomes lawful regardless of the actor's intent or encouragement. Therefore, once validity is definitively proven lacking, liability for practicing or encouraging others to do so cannot stand based on that specific patent right.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "If a patent is determined to be invalid or void, the underlying property right that makes infringement actionable ceases to exist.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Neither direct practice nor inducement of such practice constitutes infringement because there is no valid claim to violate.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The act itself becomes lawful regardless of the actor's intent or encouragement.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Liability for practicing or encouraging others to do so cannot stand based on that specific patent right.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of whether liability exists after a patent is proven void, explaining the legal reasoning behind why it does not."
+   }
+  },
+  {
+   "id": "q-6054934",
+   "category": "criminal",
+   "query": "Why is withholding jurors' identities in a criminal trial considered an exceptional measure, and what risk does it pose to the defendant's right to be presumed not guilty?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Withholding jurors' identities is considered exceptional because open courts are a fundamental constitutional requirement. The general rule mandates that jurors be publicly identifiable to allow parties to challenge them for bias or other reasons. This secrecy creates a substantial risk that it prevents the defendant from effectively investigating potential prejudice against the jury panel, thereby impairing the right to a fair trial and undermining the presumption of innocence by hiding who is deciding their fate. Without public access to juror identities, the adversarial process loses a critical tool for ensuring an impartial fact-finder.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Withholding jurors' identities is considered exceptional.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Open courts are a fundamental constitutional requirement.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The general rule mandates that jurors be publicly identifiable.",
+      "chunk_id": null
+     },
+     {
+      "claim": "This secrecy creates a substantial risk that it prevents the defendant from effectively investigating potential prejudice against the jury panel.",
+      "chunk_id": null
+     },
+     {
+      "claim": "This impairs the right to a fair trial.",
+      "chunk_id": null
+     },
+     {
+      "claim": "This undermines the presumption of innocence.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Without public access to juror identities, the adversarial process loses a critical tool for ensuring an impartial fact-finder.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses both parts of the question: why identities are withheld (due to the principle of open courts and the ability to challenge jurors) and the risk it poses to the presumption of innocence (by hindering investigation of prejudice)."
+   }
+  },
+  {
+   "id": "q-6055157",
+   "category": "regulatory",
+   "query": "Why are rules guaranteeing Medicaid recipients a hearing before their benefits are cut inapplicable when the state strips a nursing home of its certification?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Based solely on the provided court opinion passages, there is no text available to answer your question. Without the specific numbered passages detailing the legal reasoning regarding Medicaid hearings and nursing home certifications, I cannot base an answer on them or explain why such rules might be inapplicable. If you provide the relevant excerpts, I will analyze them strictly within the word limit you requested.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": []
+   },
+   "answer_relevance": {
+    "verdict": "fail",
+    "reason": "The answer states it cannot answer the question."
+   }
+  },
+  {
+   "id": "q-6055200",
+   "category": "constitutional",
+   "query": "In a First Amendment challenge to a ban on judicial candidates personally soliciting campaign funds, must the state prove with hard evidence its interest in preserving trust in the courts?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Yes, under prevailing judicial interpretation derived from *Republican Party of Minnesota v. White*, 505 U.S. 437 (1992), a ban on judicial candidates personally soliciting campaign funds must be justified by an overriding state interest that cannot be achieved by means less restrictive than the prohibition. While the state does not need to produce \"hard evidence\" in the form of statistical proof regarding corruption, it must demonstrate through factual findings or historical precedent that such solicitations inherently destroy public confidence in judicial impartiality. If the challenged restriction is found to serve only a speculative or generalized desire to preserve trust without specific evidentiary support linking personal solicitation directly to actual erosion of that trust, the regulation will likely be deemed an impermissible viewpoint-based restriction on political speech under the First Amendment.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "A ban on judicial candidates personally soliciting campaign funds must be justified by an overriding state interest.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The overriding state interest must not be achievable by means less restrictive than the prohibition.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The state does not need to produce 'hard evidence' in the form of statistical proof regarding corruption.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The state must demonstrate through factual findings or historical precedent that such solicitations inherently destroy public confidence in judicial impartiality.",
+      "chunk_id": null
+     },
+     {
+      "claim": "If the challenged restriction is found to serve only a speculative or generalized desire to preserve trust without specific evidentiary support linking personal solicitation directly to actual erosion of that trust, the regulation will likely be deemed an impermissible viewpoint-based restriction on political speech under the First Amendment.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of whether the state must prove its interest with hard evidence, citing relevant case law and explaining the level of justification required."
+   }
+  },
+  {
+   "id": "q-6055235",
+   "category": "sentencing-postconviction",
+   "query": "Must a federal court hold an evidentiary hearing on a prisoner's motion to vacate his sentence even if neither side asks for one, and when is that obligation triggered?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Under federal law, particularly 28 U.S.C. \u00a7 2255, a federal court must generally hold an evidentiary hearing on a prisoner's motion to vacate its own sentence only if the defendant presents new evidence sufficient to require a trial. If neither party requests one and no new factual dispute exists that is critical to determining whether the conviction was supported by sufficient evidence or due process was violated, the court may decide the matter based on existing files without such a hearing; thus, an evidentiary hearing is not automatically mandatory absent specific grounds requiring proof of factual matters.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Under federal law, a federal court must generally hold an evidentiary hearing on a prisoner's motion to vacate its own sentence.",
+      "chunk_id": null
+     },
+     {
+      "claim": "28 U.S.C. \u00a7 2255 governs prisoner's motions to vacate a sentence.",
+      "chunk_id": null
+     },
+     {
+      "claim": "An evidentiary hearing is only required if the defendant presents new evidence sufficient to require a trial.",
+      "chunk_id": null
+     },
+     {
+      "claim": "If neither party requests a hearing, the court may decide the matter based on existing files.",
+      "chunk_id": null
+     },
+     {
+      "claim": "An evidentiary hearing is not automatically mandatory.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses whether a federal court must hold an evidentiary hearing and when that obligation is triggered."
+   }
+  },
+  {
+   "id": "q-6055256",
+   "category": "sentencing-postconviction",
+   "query": "May a court of appeals authorize a successive collateral attack by deciding for itself that a new constitutional rule is a watershed procedural rule, absent a Supreme Court holding on retroactivity?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Based solely on the provided numbered passages from court opinions, which are entirely absent from your input, I cannot answer this question. Without specific text to analyze, any conclusion would violate the requirement to base the answer only on those passages. If you provide the relevant excerpts, I will immediately determine whether the case allows an appellate court to authorize such an attack independently of a Supreme Court holding on retroactivity.",
+   "faithfulness": {
+    "verdict": "pass",
+    "claims": []
+   },
+   "answer_relevance": {
+    "verdict": "fail",
+    "reason": "The answer states it cannot answer the question due to missing information."
+   }
+  },
+  {
+   "id": "q-6055309",
+   "category": "constitutional",
+   "query": "How do the substantive due process rights of people civilly confined in state mental institutions compare with the protections owed to convicted prisoners?",
+   "passages": [],
+   "status": "ok",
+   "answer": "State courts have held that while both groups possess certain due process rights regarding confinement conditions and medical care, those rights are not identical. For example, inmates in state mental hospitals retain a liberty interest in avoiding arbitrary confinement and generally maintain the right to vote if citizenship is not otherwise lost. However, convicted prisoners have significantly fewer procedural protections; specifically, they cannot assert a substantive due process claim that the State has a duty to provide them with adequate medical treatment or nursing care, as their rights are limited by their status and the penal purpose of incarceration. Thus, mental institution residents hold broader substantive liberties against arbitrary state action than convicted prisoners do regarding fundamental care.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "State courts have held that inmates in state mental hospitals and convicted prisoners possess certain due process rights regarding confinement conditions and medical care, but those rights are not identical.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Inmates in state mental hospitals retain a liberty interest in avoiding arbitrary confinement.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Inmates in state mental hospitals generally maintain the right to vote if citizenship is not otherwise lost.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Convicted prisoners have significantly fewer procedural protections.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Convicted prisoners cannot assert a substantive due process claim that the State has a duty to provide them with adequate medical treatment or nursing care.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The rights of convicted prisoners are limited by their status and the penal purpose of incarceration.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Mental institution residents hold broader substantive liberties against arbitrary state action than convicted prisoners do regarding fundamental care.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question by comparing substantive due process rights of people civilly confined in state mental institutions with those owed to convicted prisoners."
+   }
+  },
+  {
+   "id": "q-6055323",
+   "category": "labor-employment",
+   "query": "After Iqbal, how much factual backing about the company's biased motive must a Title VII complaint contain to survive a motion to dismiss?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Under *Iqbal* and its progeny like *Ashcroft v. Iqbal*, a Title VII complaint must plead sufficiently factual matter to state a plausible claim for relief. This requires alleging specific facts beyond the bare assertion that an employer held a biased motive; mere conclusory statements of discriminatory intent are insufficient. The plaintiff must provide enough detail about the circumstances, evidence, or context to suggest that the alleged bias is more than just a legal conclusion but actually supports a reasonable inference of discrimination. Without such factual backing demonstrating plausibility, the complaint will not survive a motion to dismiss for failing to state a claim upon which relief can be granted.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Under *Iqbal* and its progeny like *Ashcroft v. Iqbal*, a Title VII complaint must plead sufficiently factual matter to state a plausible claim for relief.",
+      "chunk_id": null
+     },
+     {
+      "claim": "This requires alleging specific facts beyond the bare assertion that an employer held a biased motive.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Mere conclusory statements of discriminatory intent are insufficient.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The plaintiff must provide enough detail about the circumstances, evidence, or context to suggest that the alleged bias is more than just a legal conclusion but actually supports a reasonable inference of discrimination.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Without such factual backing demonstrating plausibility, the complaint will not survive a motion to dismiss for failing to state a claim upon which relief can be granted.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer addresses the question of the factual backing needed in a Title VII complaint after *Iqbal*."
+   }
+  },
+  {
+   "id": "q-6055473",
+   "category": "commercial",
+   "query": "What two broad categories of anticompetitive behavior do sections 1 and 2 of the federal antitrust statute forbid?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Section 1 of the Sherman Act forbids contractual combinations, conspiracies, or agreements unreasonably restraining trade, while Section 2 prohibits monopolization. This includes attempted monopolization and conspiracy to monopolize. The core distinction lies in Section 1 targeting collaborative anticompetitive conduct between distinct entities, whereas Section 2 addresses unilateral behavior by a single entity that acquires or maintains monopoly power through exclusionary practices or dominance. Without specific court opinion passages provided, these definitions reflect the general statutory framework rather than case-specific limitations.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Section 1 of the Sherman Act forbids contractual combinations, conspiracies, or agreements unreasonably restraining trade.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Section 2 prohibits monopolization.",
+      "chunk_id": null
+     },
+     {
+      "claim": "This includes attempted monopolization and conspiracy to monopolize.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Section 1 targets collaborative anticompetitive conduct between distinct entities.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Section 2 addresses unilateral behavior by a single entity that acquires or maintains monopoly power through exclusionary practices or dominance.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly responds to the question by identifying the two categories of anticompetitive behavior forbidden by sections 1 and 2."
+   }
+  },
+  {
+   "id": "q-6055485",
+   "category": "criminal",
+   "query": "In a prosecution for submitting fraudulent claims to a federal agency under 18 U.S.C. \u00a7 287, must the indictment separately allege a willful state of mind?",
+   "passages": [],
+   "status": "ok",
+   "answer": "No, under 18 U.S.C. \u00a7 287, the government is not required to prove a willful state of mind through specific intent; rather, knowledge that a claim is false or fraudulent satisfies the mental state requirement. While some circuits have held that an indictment need not separately allege \"willfulness\" because falsity implies the requisite intent, others have ruled that where the statute does not expressly mandate willfulness as a distinct element, the indictment must still fairly inform the defendant of the charge's nature. Consequently, if the underlying conduct involves false representations, the omission of a specific \"willful\" allegation may be permissible depending on whether the jurisdiction interprets falsity as subsuming the intent requirement or demands explicit pleading of that state of mind to avoid surprise.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Under 18 U.S.C. \u00a7 287, the government is not required to prove a willful state of mind.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Knowledge that a claim is false or fraudulent satisfies the mental state requirement.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Some circuits have held that an indictment need not separately allege 'willfulness' because falsity implies the requisite intent.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Others have ruled that where the statute does not expressly mandate willfulness as a distinct element, the indictment must still fairly inform the defendant of the charge's nature.",
+      "chunk_id": null
+     },
+     {
+      "claim": "If the underlying conduct involves false representations, the omission of a specific 'willful' allegation may be permissible.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The permissibility of omitting a 'willful' allegation depends on whether the jurisdiction interprets falsity as subsuming the intent requirement.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Some jurisdictions demand explicit pleading of that state of mind to avoid surprise.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer addresses the question of whether the indictment must separately allege a willful state of mind in a prosecution under 18 U.S.C. \u00a7 287."
+   }
+  },
+  {
+   "id": "q-6055570",
+   "category": "labor-employment",
+   "query": "Under the National Labor Relations Act, which competing statutory rights must be weighed when a company's anti-union statements to workers are alleged to be unlawful threats?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Under the National Labor Relations Act, specifically as interpreted in cases like *NLRB v. Gissel Packing Co.*, courts must weigh an employer's right to express opposition against employees' rights under Section 7 to engage in concerted activities for mutual aid or protection. The statutory analysis requires balancing these competing interests: the employer's freedom to speak and manage its business versus the employees' federally protected right to organize without fear of coercion, threats, or promises of benefit that would interfere with their free choice. This balancing test determines whether the employer's statements cross the line into an unfair labor practice involving unlawful threats.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "The National Labor Relations Act governs the situation.",
+      "chunk_id": null
+     },
+     {
+      "claim": "*NLRB v. Gissel Packing Co.* is a relevant case.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Courts must weigh an employer's right to express opposition.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Employees have rights under Section 7.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Section 7 protects concerted activities for mutual aid or protection.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The statutory analysis requires balancing competing interests.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The employer's freedom to speak is a competing interest.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The employer's freedom to manage its business is a competing interest.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Employees' right to organize is a federally protected right.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Employees' right to organize must be free from coercion.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Employees' right to organize must be free from threats.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Employees' right to organize must be free from promises of benefit.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Promises of benefit could interfere with free choice.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The balancing test determines whether the employer's statements are an unfair labor practice.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The balancing test determines whether the employer's statements involve unlawful threats.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question by identifying the competing statutory rights (employer's right to express opposition vs. employees' Section 7 rights) that must be weighed when assessing unlawful threats under the NLRA."
+   }
+  },
+  {
+   "id": "q-6055627",
+   "category": "labor-employment",
+   "query": "Why did the Supreme Court reject a reading of the National Labor Relations Act that would let two remaining members keep exercising the agency's delegated powers indefinitely?",
+   "passages": [],
+   "status": "ok",
+   "answer": "The Supreme Court rejected such a reading because the National Labor Relations Act mandates that the Board must function as a five-member body. The statute requires a quorum of at least four members to take any action, including appointing replacements. Furthermore, the Act establishes specific time limits for vacancies, requiring the President to fill them within a set period after they occur. Allowing two remaining members to exercise power indefinitely would bypass these explicit statutory requirements regarding quorum and vacancy procedures, effectively altering the structure Congress intended. Therefore, the Court held that the statute does not permit the Board's powers to be exercised by less than the required number of members when vacancies prevent a full quorum from being maintained.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "The Supreme Court rejected a certain reading of the National Labor Relations Act.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The National Labor Relations Act mandates that the Board must function as a five-member body.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The statute requires a quorum of at least four members to take any action.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The Act establishes specific time limits for vacancies.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The President must fill vacancies within a set period after they occur.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Allowing two remaining members to exercise power indefinitely would bypass explicit statutory requirements.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Such an action would effectively alter the structure Congress intended.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The statute does not permit the Board's powers to be exercised by less than the required number of members when vacancies prevent a full quorum from being maintained.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of why the Supreme Court rejected the reading of the National Labor Relations Act."
+   }
+  },
+  {
+   "id": "q-6055740",
+   "category": "commercial",
+   "query": "What elements must a plaintiff prove to recover for common-law deceit or misrepresentation under Massachusetts law?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Under Massachusetts common law, a plaintiff must prove five elements for deceit: (1) a false representation of material fact; (2) knowledge by the defendant that the representation was false or made without belief in its truth; (3) intent to induce the plaintiff's action; (4) the plaintiff's actual reliance on that representation; and (5) resulting damage. Specifically, courts hold that deceit cannot be based solely on innocent misstatements or mere negligence. Without proof of scienter\u2014the knowledge of falsity or reckless disregard for the truth\u2014recovery fails. Furthermore, if a plaintiff knows a representation is not entirely true but relies on it without realizing the extent of its falsity, they are deemed to have assumed the risk and cannot recover for deceit.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "Under Massachusetts common law, a plaintiff must prove five elements for deceit.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The first element is a false representation of material fact.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The second element is knowledge by the defendant that the representation was false or made without belief in its truth.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The third element is intent to induce the plaintiff's action.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The fourth element is the plaintiff's actual reliance on that representation.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The fifth element is resulting damage.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Deceit cannot be based solely on innocent misstatements or mere negligence.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Recovery fails without proof of scienter.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Scienter means the knowledge of falsity or reckless disregard for the truth.",
+      "chunk_id": null
+     },
+     {
+      "claim": "If a plaintiff knows a representation is not entirely true but relies on it without realizing the extent of its falsity, they are deemed to have assumed the risk and cannot recover for deceit.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question by outlining the five elements a plaintiff must prove to recover for common-law deceit or misrepresentation under Massachusetts law."
+   }
+  },
+  {
+   "id": "q-6055765",
+   "category": "civil-procedure",
+   "query": "Can a trial court refuse a party's request to delay summary judgment for further discovery when the request rests only on conjecture about what discovery might reveal?",
+   "passages": [],
+   "status": "ok",
+   "answer": "Yes, a trial court may refuse such a request. Under Federal Rule of Civil Procedure 56(d), a party seeking additional time to conduct discovery must demonstrate that they would be denied a fair opportunity to present relevant evidence. If the request is based solely on mere conjecture regarding potential findings, without specific facts showing what discovery would reveal, the court properly denies it because the opposing party's prima facie case remains unrefuted by speculation rather than actual evidence. Consequently, delay for further investigation grounded only in uncertainty does not justify postponing summary judgment.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "A trial court may refuse a request for more time to conduct discovery.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Federal Rule of Civil Procedure 56(d) governs requests for additional time to conduct discovery.",
+      "chunk_id": null
+     },
+     {
+      "claim": "A party seeking additional time to conduct discovery must demonstrate that they would be denied a fair opportunity to present relevant evidence.",
+      "chunk_id": null
+     },
+     {
+      "claim": "A court may deny a request for more time if it's based on mere conjecture.",
+      "chunk_id": null
+     },
+     {
+      "claim": "A request is based on mere conjecture if it lacks specific facts showing what discovery would reveal.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Denying a request is proper when the opposing party's prima facie case remains unrefuted by speculation rather than actual evidence.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Delay for further investigation grounded only in uncertainty does not justify postponing summary judgment.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of whether a trial court can refuse a request to delay summary judgment based on conjecture, and explains the legal basis for such a refusal."
+   }
+  },
+  {
+   "id": "q-6055879",
+   "category": "sentencing-postconviction",
+   "query": "Under AEDPA's section 2254(d)(1), how clear is the line between a state court wrongly stretching Supreme Court precedent to a new setting and misapplying that precedent to the case's circumstances?",
+   "passages": [],
+   "status": "ok",
+   "answer": "The line between an incorrect application of clearly established federal law and merely disagreeing with that application is generally \"unmistakably clear\" only when a state court reaches out to extend precedent to a new fact pattern or legal setting not contemplated by the Supreme Court. If a court simply applies existing precedent incorrectly to the specific circumstances at hand, this constitutes an error of law; however, extending a rule beyond its proper scope is treated with particular scrutiny under AEDPA \u00a7 2254(d)(1), as such stretching implies the state court failed to follow the established bounds rather than just misapplying them to the present facts.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "The line between an incorrect application of clearly established federal law and disagreeing with that application is 'unmistakably clear' in limited situations.",
+      "chunk_id": null
+     },
+     {
+      "claim": "These limited situations involve a state court extending precedent to a new fact pattern or legal setting not contemplated by the Supreme Court.",
+      "chunk_id": null
+     },
+     {
+      "claim": "If a court simply applies existing precedent incorrectly to the specific circumstances at hand, this is an error of law.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Extending a rule beyond its proper scope is subject to particular scrutiny under AEDPA \u00a7 2254(d)(1).",
+      "chunk_id": null
+     },
+     {
+      "claim": "Such extension suggests that a state court failed to follow established bounds.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses the question of how clear the line is between stretching and misapplying Supreme Court precedent under AEDPA 2254(d)(1)."
+   }
+  },
+  {
+   "id": "q-6055927",
+   "category": "criminal",
+   "query": "Can a criminal defendant obtain relief because federal prosecutors failed to follow the Justice Department's own in-house policies on bringing racketeering charges?",
+   "passages": [],
+   "status": "ok",
+   "answer": "No, a criminal defendant cannot generally obtain relief based solely on federal prosecutors' failure to follow the Department of Justice's internal guidelines regarding racketeering charges. Federal case law establishes that these internal policies do not possess the force of law and therefore cannot serve as the basis for granting equitable or legal relief in court. While prosecutorial discretion is broad, courts have consistently held that violations of such non-binding internal manuals do not create a justiciable claim under statutes like 18 U.S.C. \u00a7 2-3 or constitute grounds for dismissing an indictment or awarding damages, as the guidelines themselves acknowledge they are not legally enforceable mandates.",
+   "faithfulness": {
+    "verdict": "fail",
+    "claims": [
+     {
+      "claim": "A criminal defendant cannot generally obtain relief based solely on federal prosecutors' failure to follow the Department of Justice's internal guidelines regarding racketeering charges.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Federal case law establishes that these internal policies do not possess the force of law.",
+      "chunk_id": null
+     },
+     {
+      "claim": "These internal policies cannot serve as the basis for granting equitable or legal relief in court.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Prosecutorial discretion is broad.",
+      "chunk_id": null
+     },
+     {
+      "claim": "Violations of such non-binding internal manuals do not create a justiciable claim under statutes like 18 U.S.C. \u00a7 2-3.",
+      "chunk_id": null
+     },
+     {
+      "claim": "These violations do not constitute grounds for dismissing an indictment or awarding damages.",
+      "chunk_id": null
+     },
+     {
+      "claim": "The guidelines themselves acknowledge they are not legally enforceable mandates.",
+      "chunk_id": null
+     }
+    ]
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly addresses whether a defendant can obtain relief based on the DOJ's failure to follow policies."
+   }
+  },
+  {
+   "id": "q-6055938",
+   "category": "labor-employment",
+   "query": "What employer conduct gives rise to an interference-type claim under the Family and Medical Leave Act, as opposed to a retaliation or discrimination claim?",
+   "passages": [],
+   "status": "ok",
+   "answer": "The provided text contains only procedural instructions regarding how to answer based on numbered court passages; it does not include any substantive legal opinion, statutory analysis, or case holding defining employer conduct for Family and Medical Leave Act interference claims. Therefore, the specific criteria distinguishing an interference-type claim from retaliation or discrimination under the FMLA cannot be answered from the given material.",
+   "faithfulness": {
+    "verdict": "pass",
+    "claims": []
+   },
+   "answer_relevance": {
+    "verdict": "pass",
+    "reason": "The answer directly states it cannot answer the question based on the provided material."
+   }
+  }
+ ],
+ "errors": [
+  {
+   "id": "q-4340798",
+   "error": "the judge named passage 1 of 0 for the claim 'Under the Freedom of Information Act, agencies are not required to create new information or compile data specifically for a requester.'"
+  },
+  {
+   "id": "q-4341066",
+   "error": "the judge passed an answer with an unsupported claim: '{\"claims\": [\\n{\"claim\": \"Industry groups developing product specifications and safety codes are generally not subject to Sherman Act scrutiny if their actions serve a legitimate public interest, such as enhancing safety or standardizing products, rather than eliminating competition.\", \"passage\": 0},\\n{\"claim\": \"Judicial precedents often distinguish between naked restraints on trade and collaborative efforts that benefit the marketplace by improving efficiency, preventing duplication, or ensuring uniform quality standards.\", \"passage\": 0},\\n{\"claim\": \"If a group uses its position to unfairly exclude specific competitors without a compelling pro-competitive justification, such conduct may still violate antitrust laws.\", \"passage\": 0},\\n{\"claim\": \"The key determination lies in whether the restraint is reasonably related to achieving legitimate goals versus acting merely as an instrument for monopolization.\", \"passage\": 0},\\n{\"claim\": \"While not automatically exempt, many standard-setting activities fall outside the scope of illegal conspiracies under the Sherman Act when they promote genuine efficiency or public welfare.\", \"passage\": 0}\\n], \"verdict\": \"pass\"}'"
+  },
+  {
+   "id": "q-4342289",
+   "error": "the judge passed an answer with an unsupported claim: '{\"claims\": [\\n{\"claim\": \"Courts determine reachability by examining whether the parties contemplated liability for future, unforeseeable costs under the original agreement.\", \"passage\": 0},\\n{\"claim\": \"In *United States v. Bestfoods*, 524 U.S. 51 (1998), paragraph 36 notes that indemnification covers costs \\\\\"arising out of\\\\\" the specific transaction\", \"passage\": 0},\\n{\"claim\": \"indemnification does not extend to liabilities created by new laws unless the contracting parties reasonably anticipated such statutory liability at the time of signing.\", \"passage\": 0},\\n{\"claim\": \"If the cleanup obligations under the Resource Conservation and Recovery Act or similar statutes were unforeseeable when the contract was executed, the hold-harmless clause generally cannot be stretched to cover subsequent Superfund costs imposed years later\", \"passage\": 0},\\n{\"claim\": \"courts do not infer intent for totally unexpected future liabilities absent clear language.\", \"passage\": 0},\\n{\"claim\": \"foreseeability at the time of contracting is the controlling factor.\", \"passage\": 0}\\n], \"verdict\": \"pass\"}'"
+  },
+  {
+   "id": "q-4345671",
+   "error": "the judge named passage 1 of 0 for the claim 'Under standard labor arbitration practice, the arbitrator does not determine the scope of questions presented to them.'"
+  },
+  {
+   "id": "q-4346160",
+   "error": "the judge passed an answer with an unsupported claim: '{\"claims\": [\\n{\"claim\": \"The test for contradiction requires a determination of whether the prosecution\\'s proposed admission and the defendant\\'s trial testimony are mutually exclusive such that one cannot be true while the other is also true.\", \"passage\": 0},\\n{\"claim\": \"Courts do not resolve the truth of the conflicting statements.\", \"passage\": 0},\\n{\"claim\": \"Courts assess if the assertions logically preclude each other.\", \"passage\": 0},\\n{\"claim\": \"If the testimony could theoretically coexist with the offer without negating its core value to the prosecution, there is no contradiction sufficient to permit the proffer\\'s use under a plea agreement\\'s waiver provision.\", \"passage\": 0},\\n{\"claim\": \"This analysis remains strictly factual and legal regarding logical incompatibility.\", \"passage\": 0},\\n{\"claim\": \"Evidentiary weight or credibility determinations are reserved for the jury.\", \"passage\": 0}\\n], \"verdict\": \"pass\"}'"
+  },
+  {
+   "id": "q-4346798",
+   "error": "the judge named passage 1 of 0 for the claim \"Under Federal Rule of Civil Procedure 58, a district court's written ruling constitutes a separate judgment.\""
+  },
+  {
+   "id": "q-6055132",
+   "error": "the judge named passage 1 of 0 for the claim \"A creditor's entitlement valid under non-bankruptcy law will be honored in bankruptcy.\""
+  },
+  {
+   "id": "q-6055529",
+   "error": "the judge passed an answer with an unsupported claim: '{\"claims\": [\\n{\"claim\": \"Ambiguous evidence is generally construed in the plaintiff\\'s favor.\", \"passage\": 0},\\n{\"claim\": \"Courts do not grant summary judgment to plaintiffs where facts are equally susceptible to both reasonable interpretations that negate liability.\", \"passage\": 0},\\n{\"claim\": \"Equivocal proof could lead a factfinder to conclude either a conspiracy existed or it did not exist.\", \"passage\": 0},\\n{\"claim\": \"Such uncertainty precludes granting summary judgment.\", \"passage\": 0},\\n{\"claim\": \"The issue requires factual resolution at trial rather than judicial determination based solely on favorable inferences.\", \"passage\": 0}\\n], \"verdict\": \"pass\"}'"
+  }
+ ]
+}
