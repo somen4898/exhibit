@@ -156,7 +156,15 @@ The repo owner, who is not a lawyer, read all 20 items of `docs/spot-check-20.md
 - The worker followed the README in a fresh clone: cold for tests, the corpus fetch (8 min 45 s), the CI gate, the keyword row and the bge-small row; the other six rows from the shared caches.
 - Eight quotes in `docs/research/` were corrected against their live pages; the 13 from the Find Case Law site were not fetched.
 
-### State: all twelve tickets are merged (2026-12-20)
+### Ticket 13: answer grading on local models (merged, PR #29; issue #28)
+
+- `exhibit answers run|preflight|validate --local` uses `OllamaClient` (standard library, same shape as the SDK client) with `qwen3.5:9b` answering and `gemma3:12b` judging; thinking off, `num_ctx` 16384. The Claude path is byte-identical (cache keys, request bodies). A run now generates every answer before judging any (owner's decision), so the 18 GB Mac swaps models once per run instead of about 92 times.
+- Held-out, 46 items, both criteria: keyword 42/45, config 45/45, gold 37/39, none 3/38. 17 errors, all the judge breaking its own output rules; cached and explained, not retried.
+- Validation against blind `claude-opus-5-5` labels on 40 answers: faithfulness TPR 13/17, TNR 16/23; on answers that had passages the judge passed all 7 the labeller failed. So faithfulness (support by the handed passages) cannot rank retrieval configs; the write-up says so. Everything is committed under `docs/results/answers-local/`; a re-run makes no model call (checked by the orchestrator: zero calls, identical bytes).
+- Found, not fixed: `answers` help still says "paid unless estimating"; `validation_report` has no handling for a malformed second judge response; `tests/test_readme.py` also matches digits inside model ids. Candidate glossary term: "local run".
+- The runs took about 3 hours of model time on the Mac; a 12B judge on ten 1,000-character passages is about 40 s a call under memory pressure.
+
+### State: all thirteen tickets are merged (2026-12-22)
 
 - Open on purpose: pull request #26, the red gate demonstration. Never merge, close or push to it.
 - Left: `/retro`. Optional, only if the owner asks: rewriting git history to remove an old attribution line from the project brief (destructive, needs a force-push).
@@ -176,7 +184,7 @@ The build is run from Paradev. The repo is the Paradev project `exhibit` (projec
 
 - The user is not a lawyer and not deeply technical. Explain in plain terms, make technical choices yourself, and bring them only decisions that are theirs: review work, money, and going public.
 - The user decided the golden set is model-reviewed, not human-reviewed (ADR-0002, amended). Tickets 03, 08, 10 and 11 say they need the human reviewer; they don't. A model reviewer does that work in a separate pass, and its model id is recorded. Never write "human-reviewed" anywhere. Offer the user an optional spot check of 20 random items in ticket 03.
-- Ticket 11: the owner declined the paid runs on 2026-12-20. Do not make any paid API call.
+- Ticket 11: the owner declined the paid runs on 2026-12-20. Do not make any paid API call. Ticket 13 ran the layer on free local models instead.
 - The triage labels were deliberately not created, so tickets carry no `ready-for-agent` label.
 - The repo is public (owner's decision, 2026-12-20), before the README and results are finished. The README must not overclaim in the meantime.
 - The Find Case Law site asks AI agents not to fetch from it. Not needed for this project; don't.
