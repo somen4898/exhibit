@@ -94,7 +94,7 @@ def load_client():
 
 
 OLLAMA = "http://localhost:11434/api/chat"
-NUM_CTX = 16384  # Ollama's default window is 4k and silently cuts the start of a longer prompt; ours reach ~4k
+NUM_CTX = 16384  # Ollama's default window is 4k and silently cuts the start of a longer prompt; ours reached 3,152 tokens
 STOP_REASONS = {"stop": "end_turn", "length": "max_tokens"}
 
 
