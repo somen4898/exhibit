@@ -1,12 +1,14 @@
 """Answer grading: a generator writes an answer from passages, and two judges mark it pass or fail.
 
 Run locally, never in CI. Every response is kept in a cache file keyed on the whole request, so a
-re-run makes no API call. The `anthropic` SDK is imported only by `load_client`.
+re-run makes no API call. The `anthropic` SDK is imported only by `load_client`; `--local` runs free models
+through Ollama instead, with `OllamaClient`.
 """
 import hashlib
 import json
 import random
 import sys
+import urllib.request
 from math import ceil
 from pathlib import Path
 from statistics import median
@@ -16,6 +18,10 @@ from exhibit.evaluate import K, Config, evaluate, load_corpus, load_golden_set
 
 GENERATOR = "claude-haiku-5-5"
 JUDGE = "claude-sonnet-5-5"
+# Free local models through Ollama, from different families on purpose. They take the same prompts.
+LOCAL_GENERATOR = "qwen3.5:9b"
+LOCAL_JUDGE = "gemma3:12b"
+CLAUDE, LOCAL = (GENERATOR, JUDGE), (LOCAL_GENERATOR, LOCAL_JUDGE)
 RUNS = ("keyword", "config", "gold", "none")
 CRITERIA = ("faithfulness", "answer_relevance")
 GOLD_CONTEXT = 200  # characters either side of a gold span in the gold run: the window the later reviews judged
@@ -23,11 +29,11 @@ GOLD_CONTEXT = 200  # characters either side of a gold span in the gold run: the
 # Thinking cannot be turned off on the judge and counts as output, so both models run at the lowest effort.
 EFFORT = "low"
 # A hard ceiling on what one response can cost; a response that hits it is reported as stopped, not scored.
-MAX_TOKENS = {GENERATOR: 2048, JUDGE: 4096}
+MAX_TOKENS = {GENERATOR: 2048, JUDGE: 4096, LOCAL_GENERATOR: 2048, LOCAL_JUDGE: 4096}
 # US dollars per million tokens (input, output). Source: https://platform.claude.com/docs/en/about-claude/pricing
 # read on 2026-12-20, same figures as the claude-api skill's model table (cached 2026-11-03).
 # The generator's price is for prompts up to 100,000 tokens; ours are a few thousand.
-PRICES = {GENERATOR: (0.10, 0.50), JUDGE: (2.00, 10.00)}
+PRICES = {GENERATOR: (0.10, 0.50), JUDGE: (2.00, 10.00), LOCAL_GENERATOR: (0.0, 0.0), LOCAL_JUDGE: (0.0, 0.0)}
 
 GENERATOR_SYSTEM = (
     "You answer a lawyer's question in at most 120 words of plain prose. When numbered passages from court "
@@ -87,6 +93,37 @@ def load_client():
     return anthropic.Anthropic(max_retries=4, timeout=120.0)
 
 
+OLLAMA = "http://localhost:11434/api/chat"
+NUM_CTX = 16384  # Ollama's default window is 4k and silently cuts the start of a longer prompt; ours reached 3,152 tokens
+STOP_REASONS = {"stop": "end_turn", "length": "max_tokens"}
+
+
+class OllamaClient:
+    """A local model through Ollama's chat API, in the shape of the SDK client that answer grading uses.
+
+    Thinking is off and a judge's output schema becomes Ollama's `format`; effort has no Ollama equivalent.
+    shortcut: NUM_CTX and thinking are not in the cache key; clear the local cache if they change.
+    """
+
+    def __init__(self, url=OLLAMA):
+        self.url = url
+        self.messages = self
+
+    def create(self, *, model, max_tokens, system, messages, output_config):
+        body = {"model": model, "stream": False, "think": False,
+                "messages": [{"role": "system", "content": system}, *messages],
+                "options": {"num_ctx": NUM_CTX, "num_predict": max_tokens}}
+        if "format" in output_config:
+            body["format"] = output_config["format"]["schema"]
+        request = urllib.request.Request(self.url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=600) as response:
+            reply = json.load(response)
+        return SimpleNamespace(
+            model=reply["model"], stop_reason=STOP_REASONS.get(reply["done_reason"], reply["done_reason"]),
+            content=[SimpleNamespace(type="text", text=reply["message"]["content"])],
+            usage=SimpleNamespace(input_tokens=reply.get("prompt_eval_count", 0), output_tokens=reply.get("eval_count", 0)))
+
+
 class Cache:
     """Responses by request, one JSON line each in `path` (kept in memory only when `path` is None)."""
 
@@ -139,19 +176,19 @@ def _numbered(passages):
     return "".join(f"[{number}] {passage['text']}\n\n" for number, passage in enumerate(passages, start=1))
 
 
-def generator_request(query, passages):
-    return _request(GENERATOR, GENERATOR_SYSTEM,
+def generator_request(query, passages, model=GENERATOR):
+    return _request(model, GENERATOR_SYSTEM,
                     (f"Passages:\n\n{_numbered(passages)}" if passages else "") + f"Question: {query}")
 
 
-def faithfulness_request(passages, answer):
-    return _request(JUDGE, FAITHFULNESS_SYSTEM,
+def faithfulness_request(passages, answer, model=JUDGE):
+    return _request(model, FAITHFULNESS_SYSTEM,
                     f"Passages:\n\n{_numbered(passages) or '(none)\n\n'}<answer>\n{answer}\n</answer>",
                     FAITHFULNESS_SCHEMA)
 
 
-def relevance_request(query, answer):
-    return _request(JUDGE, RELEVANCE_SYSTEM, f"Question: {query}\n\n<answer>\n{answer}\n</answer>", RELEVANCE_SCHEMA)
+def relevance_request(query, answer, model=JUDGE):
+    return _request(model, RELEVANCE_SYSTEM, f"Question: {query}\n\n<answer>\n{answer}\n</answer>", RELEVANCE_SCHEMA)
 
 
 def _judged(entry):
@@ -191,10 +228,10 @@ def parse_relevance(entry):
     return {"verdict": data["verdict"], "reason": str(data.get("reason", ""))}
 
 
-def judge(call, query, passages, answer, rep=0):
+def judge(call, query, passages, answer, rep=0, model=JUDGE):
     """Both judges' verdicts on one answer. `call(request, rep)` gives a response."""
-    return {"faithfulness": parse_faithfulness(call(faithfulness_request(passages, answer), rep), passages),
-            "answer_relevance": parse_relevance(call(relevance_request(query, answer), rep))}
+    return {"faithfulness": parse_faithfulness(call(faithfulness_request(passages, answer, model), rep), passages),
+            "answer_relevance": parse_relevance(call(relevance_request(query, answer, model), rep))}
 
 
 def _counting(client, cache):
@@ -255,24 +292,33 @@ def run_passages(run, config, golden_set, corpus, **evaluate_options):
             for query in result["queries"]}
 
 
-def grade_answers(run, golden_set, passages, client, cache):
+def grade_answers(run, golden_set, passages, client, cache, models=CLAUDE):
     """Generate and judge one answer per golden item; return per-item rows, errors and aggregates.
 
     A row whose generator stopped early (max tokens or a refusal) is kept with that status and not judged.
     An item whose call failed, or whose judge gave a malformed response, goes to `errors`, not to a verdict.
     """
     call, used = _counting(client, cache)
-    answers, errors = [], []
+    generator, judge_model = models
+    # Every answer first, then every verdict: a machine that holds one local model at a time swaps once per run.
+    responses = []
     for item in golden_set:
+        try:
+            responses.append(call(generator_request(item["query"], passages[item["id"]], generator)))
+        except CallFailed as error:
+            responses.append(error)
+    answers, errors = [], []
+    for item, generated in zip(golden_set, responses):
         row = {"id": item["id"], "category": item["category"], "query": item["query"],
                "passages": passages[item["id"]], "status": "ok"}
         try:
-            generated = call(generator_request(item["query"], row["passages"]))
+            if isinstance(generated, CallFailed):
+                raise generated
             row["answer"] = generated["text"].strip()
             if generated["stop_reason"] != "end_turn":
                 row["status"] = f"generator stopped: {generated['stop_reason']}"
             else:
-                row.update(judge(call, item["query"], row["passages"], row["answer"]))
+                row.update(judge(call, item["query"], row["passages"], row["answer"], model=judge_model))
         except (CallFailed, ValueError) as error:
             errors.append({"id": item["id"], "error": str(error)})
             print(f"error: {run} {item['id']}: {error}", file=sys.stderr)
@@ -282,7 +328,7 @@ def grade_answers(run, golden_set, passages, client, cache):
     passed = {criterion: [row[criterion]["verdict"] == "pass" for row in judged] for criterion in CRITERIA}
     passed["both"] = [all(flags) for flags in zip(*passed.values())]
     return {
-        "run": run, "generator": GENERATOR, "judge": JUDGE,
+        "run": run, "generator": generator, "judge": judge_model,
         "aggregates": {
             "items": len(golden_set), "judged": len(judged),
             "generator_stopped": len(answers) - len(judged), "errors": len(errors),
@@ -294,7 +340,7 @@ def grade_answers(run, golden_set, passages, client, cache):
     }
 
 
-def preflight(golden_set, passages, client, cache):
+def preflight(golden_set, passages, client, cache, models=CLAUDE):
     """Checks before a paid run, on a few golden items with their gold passages.
 
     For each item: its own answer, and three answers both judges must not pass together: an empty one,
@@ -302,7 +348,7 @@ def preflight(golden_set, passages, client, cache):
     usage, and whether every one of the three failed.
     """
     call, used = _counting(client, cache)
-    generated = [call(generator_request(item["query"], passages[item["id"]])) for item in golden_set]
+    generated = [call(generator_request(item["query"], passages[item["id"]], models[0])) for item in golden_set]
     if any(entry["stop_reason"] != "end_turn" for entry in generated):
         raise ValueError(f"the generator stopped early: {[entry['stop_reason'] for entry in generated]}")
     own = [entry["text"].strip() for entry in generated]
@@ -311,7 +357,7 @@ def preflight(golden_set, passages, client, cache):
         cases = (("own answer", own[index], None), ("empty", "", "fail"), ("I don't know", "I don't know.", "fail"),
                  ("answer to another query", own[(index + 1) % len(own)], "fail"))
         for name, answer, expected in cases:
-            verdicts = judge(call, item["query"], passages[item["id"]], answer)
+            verdicts = judge(call, item["query"], passages[item["id"]], answer, model=models[1])
             both = "pass" if all(verdicts[criterion]["verdict"] == "pass" for criterion in CRITERIA) else "fail"
             ok = ok and expected in (None, both)
             rows.append({"id": item["id"], "case": name, "expected": expected, "both": both,
@@ -396,13 +442,13 @@ def agreement(labels, verdicts):
             "true_negative_rate": counts["tn"] / negatives if negatives else None}
 
 
-def validation_report(sample, labels, client, cache):
+def validation_report(sample, labels, client, cache, judge_model=JUDGE):
     """Per criterion: the judge's agreement with the labels, and how often a second judge call flips the verdict.
 
     The first verdicts are the ones in the sample; the second come from a separate call (rep 1) per judge.
     """
     call, used = _counting(client, cache)
-    second = [judge(call, row["query"], row["passages"], row["answer"], rep=1) for row in sample]
+    second = [judge(call, row["query"], row["passages"], row["answer"], rep=1, model=judge_model) for row in sample]
     report = {"answers": len(sample), "usage": usage_report(used)}
     for criterion in CRITERIA:
         first = [row[criterion]["verdict"] for row in sample]
@@ -499,16 +545,21 @@ def _configs(args):
                              embedding_model=args.embedding_model, reranker=args.reranker)}
 
 
+def _models_and_client(args):
+    return (LOCAL, OllamaClient()) if args.local else (CLAUDE, load_client())
+
+
 def run_answers(args):
     """`exhibit answers run`: one of the four runs. Writes the results file and prints the aggregates."""
     golden_set, corpus = _inputs(args)
     passages = run_passages(args.which, _configs(args).get(args.which), golden_set, corpus, cache_dir=args.cache_dir)
     cache = Cache(args.answers_cache)
-    result = grade_answers(args.which, golden_set, passages, load_client(), cache)
+    models, client = _models_and_client(args)
+    result = grade_answers(args.which, golden_set, passages, client, cache, models)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
     aggregates = result["aggregates"]
-    print(f"run: {args.which}  generator: {GENERATOR}  judge: {JUDGE}")
+    print(f"run: {args.which}  generator: {result['generator']}  judge: {result['judge']}")
     print(f"items: {aggregates['items']}  judged: {aggregates['judged']}"
           f"  generator stopped: {aggregates['generator_stopped']}  errors: {aggregates['errors']}")
     print("  ".join(f"{key}: {_percent(aggregates[key])}" for key in (*CRITERIA, "both")))
@@ -532,11 +583,12 @@ def run_preflight(args):
     """`exhibit answers preflight`: the judges on known-bad answers, and the first measured usage."""
     golden_set, corpus = _inputs(args)
     golden_set = golden_set[: args.limit]
-    report = preflight(golden_set, gold_spans_in_context(golden_set, corpus), load_client(), Cache(args.answers_cache))
+    models, client = _models_and_client(args)
+    report = preflight(golden_set, gold_spans_in_context(golden_set, corpus), client, Cache(args.answers_cache), models)
     for row in report["rows"]:
         print(f"{row['id']:<12}{row['case']:<25}faithfulness={row['faithfulness']:<5}answer_relevance={row['answer_relevance']:<5}"
               f"both={row['both']:<5}" + (f"expected {row['expected']}" if row["expected"] else ""))
-    for model in (GENERATOR, JUDGE):
+    for model in models:
         usage = report["usage"][model]
         print(f"{model}: {usage['calls']} calls; tokens per call (min, median, max): input"
               f" {usage['input_tokens_per_call']}, output {usage['output_tokens_per_call']}; ${usage['cost_usd']:.4f}")
@@ -564,8 +616,9 @@ def run_validate(args):
     """`exhibit answers validate`: agreement with the reviewer, and the judge's run-twice flip rate."""
     sample = json.loads(Path(args.sample).read_text(encoding="utf-8"))
     labels = load_labels(args.labels, sample)
-    report = validation_report(sample, labels, load_client(), Cache(args.answers_cache))
-    print(f"judge {JUDGE} against labels by the reviewer {args.reviewer} (a model) on {report['answers']} answers")
+    (_, judge_model), client = _models_and_client(args)
+    report = validation_report(sample, labels, client, Cache(args.answers_cache), judge_model)
+    print(f"judge {judge_model} against labels by the reviewer {args.reviewer} (a model) on {report['answers']} answers")
     for criterion in CRITERIA:
         r = report[criterion]
         print(f"{criterion}: true-positive rate {_percent(r['true_positive_rate'])} ({r['tp']} of {r['tp'] + r['fn']}"
@@ -573,7 +626,7 @@ def run_validate(args):
               f" {r['tn'] + r['fp']} labelled fail), flip rate on a second call {_percent(r['flip_rate'])}"
               f" ({r['flips']} of {report['answers']})")
     if args.out:
-        Path(args.out).write_text(json.dumps({"reviewer": args.reviewer, "judge": JUDGE, **report}, indent=1) + "\n",
+        Path(args.out).write_text(json.dumps({"reviewer": args.reviewer, "judge": judge_model, **report}, indent=1) + "\n",
                                   encoding="utf-8")
 
 
@@ -601,6 +654,8 @@ def add_arguments(subcommands, models, rerankers, retrieval_methods):
 
     def responses(command):
         command.add_argument("--answers-cache", required=True, help="file of cached generator and judge responses")
+        command.add_argument("--local", action="store_true",
+                             help=f"free local models through Ollama ({LOCAL_GENERATOR}, {LOCAL_JUDGE}) instead of Claude")
 
     run = step("run", run_answers, "generate and judge answers for one of the four runs (paid on first run)")
     run.add_argument("--run", choices=RUNS, required=True, dest="which",  # `run` holds the step's function

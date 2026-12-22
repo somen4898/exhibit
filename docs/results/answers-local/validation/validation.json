@@ -1,0 +1,44 @@
+{
+ "reviewer": "claude-opus-5-5",
+ "judge": "gemma3:12b",
+ "answers": 40,
+ "usage": {
+  "cost_usd": 0.0,
+  "gemma3:12b": {
+   "calls": 80,
+   "input_tokens": 50687,
+   "output_tokens": 11289,
+   "input_tokens_per_call": [
+    197,
+    274,
+    2976
+   ],
+   "output_tokens_per_call": [
+    12,
+    61,
+    919
+   ],
+   "cost_usd": 0.0
+  }
+ },
+ "faithfulness": {
+  "tp": 13,
+  "fn": 4,
+  "tn": 16,
+  "fp": 7,
+  "true_positive_rate": 0.7647058823529411,
+  "true_negative_rate": 0.6956521739130435,
+  "flips": 2,
+  "flip_rate": 0.05
+ },
+ "answer_relevance": {
+  "tp": 30,
+  "fn": 0,
+  "tn": 8,
+  "fp": 2,
+  "true_positive_rate": 1.0,
+  "true_negative_rate": 0.8,
+  "flips": 1,
+  "flip_rate": 0.025
+ }
+}

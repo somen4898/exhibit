@@ -1,0 +1,10 @@
+{"n": 2, "faithfulness": "fail", "answer_relevance": "pass"}
+{"n": 6, "faithfulness": "fail", "answer_relevance": "pass"}
+{"n": 10, "faithfulness": "pass", "answer_relevance": "pass"}
+{"n": 14, "faithfulness": "fail", "answer_relevance": "pass"}
+{"n": 18, "faithfulness": "pass", "answer_relevance": "fail"}
+{"n": 22, "faithfulness": "fail", "answer_relevance": "pass"}
+{"n": 26, "faithfulness": "fail", "answer_relevance": "pass"}
+{"n": 30, "faithfulness": "pass", "answer_relevance": "pass"}
+{"n": 34, "faithfulness": "fail", "answer_relevance": "pass"}
+{"n": 38, "faithfulness": "pass", "answer_relevance": "fail"}

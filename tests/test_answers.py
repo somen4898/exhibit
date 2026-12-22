@@ -8,7 +8,9 @@ import json
 import os
 import subprocess
 import sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from threading import Thread
 from types import SimpleNamespace
 
 import pytest
@@ -344,3 +346,89 @@ def test_a_paid_step_without_the_sdk_says_how_to_install_it(monkeypatch):
     monkeypatch.setitem(sys.modules, "anthropic", None)  # what an install without the extra looks like
     with pytest.raises(RuntimeError, match="uv sync --extra answers"):
         answers.load_client()
+
+
+class FakeOllama(BaseHTTPRequestHandler):
+    """Ollama's /api/chat on a loopback port: records each body and answers as the server would."""
+    bodies, done_reason = [], "stop"
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        FakeOllama.bodies.append(body)
+        reply = json.dumps({"model": body["model"], "message": {"role": "assistant", "content": "Yes."},
+                            "done": True, "done_reason": FakeOllama.done_reason,
+                            "prompt_eval_count": 120, "eval_count": 7}).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(reply)))
+        self.end_headers()
+        self.wfile.write(reply)
+
+    def log_message(self, *_):
+        pass
+
+
+@pytest.fixture
+def ollama():
+    FakeOllama.bodies, FakeOllama.done_reason = [], "stop"
+    server = HTTPServer(("127.0.0.1", 0), FakeOllama)
+    Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}/api/chat"
+    server.shutdown()
+
+
+def test_the_local_client_sends_ollama_the_request_and_reads_its_reply_in_the_sdk_shape(ollama):
+    client = answers.OllamaClient(ollama)
+    generated = client.messages.create(**answers.generator_request("Why?", [], answers.LOCAL_GENERATOR))
+    judged = client.messages.create(**answers.relevance_request("Why?", "Yes.", answers.LOCAL_JUDGE))
+    FakeOllama.done_reason = "length"
+    stopped = client.messages.create(**answers.generator_request("Why?", [], answers.LOCAL_GENERATOR))
+
+    generator, judge, _ = FakeOllama.bodies
+    assert generator == {"model": "qwen3.5:9b", "stream": False, "think": False,
+                         "messages": [{"role": "system", "content": answers.GENERATOR_SYSTEM},
+                                      {"role": "user", "content": "Question: Why?"}],
+                         "options": {"num_ctx": 16384, "num_predict": 2048}}
+    assert judge["model"] == "gemma3:12b" and judge["format"] == answers.RELEVANCE_SCHEMA
+    assert judge["options"]["num_predict"] == 4096
+    assert (generated.model, generated.stop_reason, judged.stop_reason, stopped.stop_reason) == (
+        "qwen3.5:9b", "end_turn", "end_turn", "max_tokens")
+    assert [(block.type, block.text) for block in generated.content] == [("text", "Yes.")]
+    assert (generated.usage.input_tokens, generated.usage.output_tokens) == (120, 7)
+
+
+def test_a_run_on_the_local_models_carries_their_ids_and_costs_nothing(tmp_path):
+    client, cache = FakeClient(), Cache(tmp_path / "responses.jsonl")
+    passages = run_passages("gold", KEYWORD, GOLDEN_SET, CORPUS)
+    result = grade_answers("gold", GOLDEN_SET, passages, client, cache, answers.LOCAL)
+
+    assert {request["model"] for request in client.calls} == {"qwen3.5:9b", "gemma3:12b"}
+    assert (result["generator"], result["judge"]) == ("qwen3.5:9b", "gemma3:12b")
+    assert result["usage"]["cost_usd"] == 0 and result["usage"]["gemma3:12b"]["calls"] == 8
+    assert "claude" not in (tmp_path / "responses.jsonl").read_text()
+    report = preflight(GOLDEN_SET[:2], passages, client, Cache(), answers.LOCAL)
+    assert set(report["usage"]) == {"cost_usd", "qwen3.5:9b", "gemma3:12b"}
+    sample = validation_sample([result], n=2)
+    labels = {row["n"]: dict.fromkeys(answers.CRITERIA, "pass") for row in sample}
+    validation_report(sample, labels, client, Cache(), answers.LOCAL_JUDGE)
+    assert client.calls[-1]["model"] == "gemma3:12b"
+
+
+def test_the_command_line_runs_on_the_local_models_with_local(tmp_path, monkeypatch, capsys):
+    from exhibit.__main__ import main
+
+    client = FakeClient()
+    monkeypatch.setattr(answers, "OllamaClient", lambda: client)
+    main(["answers", "run", "--local", "--run", "gold", "--corpus", str(FIXTURES / "corpus"), "--golden-set",
+          str(FIXTURES / "golden_set.jsonl"), "--answers-cache", str(tmp_path / "responses.jsonl"),
+          "--out", str(tmp_path / "gold.json")])
+    printed = capsys.readouterr().out
+    assert "generator: qwen3.5:9b  judge: gemma3:12b" in printed and "$0.00" in printed
+    assert client.calls and "anthropic" not in sys.modules
+
+
+def test_a_run_generates_every_answer_before_it_judges_any():
+    client = FakeClient()
+    result = graded("gold", client)
+    kinds = ["judge" if "format" in request["output_config"] else "generator" for request in client.calls]
+    assert kinds == ["generator"] * 4 + ["judge"] * 8  # one model swap per run on a machine that holds one model
+    assert [row["id"] for row in result["answers"]] == [item["id"] for item in GOLDEN_SET]
