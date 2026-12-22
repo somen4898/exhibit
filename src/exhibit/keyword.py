@@ -15,7 +15,7 @@ def tokenize(texts):
 def keyword_search(texts):
     """Index texts with BM25 and return search(query, k) -> ranked text indexes."""
     index = bm25s.BM25(method="lucene", k1=1.5, b=0.75)
-    index.index(tokenize(texts), show_progress=False)
+    index.index(tokenize([text[:300] for text in texts]), show_progress=False)
 
     def search(query, k):
         tokens = tokenize(query)[0]
