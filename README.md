@@ -10,7 +10,7 @@ In short:
 - **The golden set** is 112 golden items mined from real citations: where one opinion quotes another word for word, the quoted passage is the answer. It is reviewed by a model, not by a person.
 - **The result:** on the 46 held-out queries the recommended config (dense retrieval, a reranker, chunk size 1000) has recall@10 0.6522, with a 95% interval of [0.5000, 0.7826]. Keyword search has 0.1957. The intervals are wide and the numbers are lower bounds; see [Limitations](#limitations).
 - **The gate** is a required check on every pull request. [One pull request](https://github.com/somen4898/exhibit/pull/26) is left open to show it failing.
-- **Answer grading** was built and never run. There is no answer-quality number.
+- **Answer grading** has run only on free local models (`qwen3.5:9b` answering, `gemma3:12b` judging), never on the Claude models it was designed for. The local judge did not separate the retrieval methods, so it does not say whether better retrieval gives better answers; see [Answer grading](#answer-grading-run-on-local-models-only).
 <!-- /numbers -->
 
 ## Architecture
@@ -33,7 +33,7 @@ flowchart TD
     SCORE --> ERRORS["Error analysis<br/>one cause per failure"]
     SCORE --> BASELINE["Baseline<br/>committed scores"]
     BASELINE --> GATE["Gate<br/>required CI check on keyword search,<br/>local check on the recommended config"]
-    RERANK -.->|"retrieved chunks"| ANSWERS["Answer grading<br/>generator and judge<br/>built, never run"]
+    RERANK -.->|"retrieved chunks"| ANSWERS["Answer grading<br/>generator and judge<br/>run on local models only"]
 ```
 <!-- /numbers -->
 
@@ -42,7 +42,7 @@ flowchart TD
 - **Config** (`evaluate.py`, `keyword.py`, `dense.py`, `rerank.py`): chunks are fixed character windows with 15% overlap. Keyword search is BM25. Dense retrieval is exact cosine similarity in NumPy over cached embeddings, with no vector database. Hybrid is reciprocal rank fusion of the two. Fusion, the metrics and the bootstrap are written by hand.
 - **Scoring** (`evaluate.py`, `report.py`): a chunk is relevant when it holds at least half of the characters of one of the query's gold spans. A query is a hit when a relevant chunk is in its top 10. Gold spans are alternatives, so one is enough.
 - **Gate** (`gate.py`): compares a run with the committed baseline and prints every query that flipped.
-- **Answer grading** (`answers.py`): drawn as built. It has never been run.
+- **Answer grading** (`answers.py`): drawn as built. It has run on local models through Ollama (`--local`), never on Claude.
 
 Two runs of one config on one machine print the same bytes. Anything timed goes into a report's last table, Timing, which is the only part that changes between runs.
 
@@ -149,12 +149,21 @@ In all 11 failures a top-10 chunk came from the right opinion. The search finds 
 The 3 golden-set errors are holes that hole filling missed. They were not added; the golden set stays at version 3. The facts behind each label are computed; the labels were given by two models in separate passes, which agreed on 10 of 11.
 <!-- /numbers -->
 
-## Answer grading: built, never run
+## Answer grading: run on local models only
 
 <!-- numbers: docs/results/answer-grading.md -->
-`exhibit answers` generates an answer to each query from retrieved chunks and has a judge mark it for faithfulness and answer relevance. It is tested offline with a fake client. **It has never been run against the API.** The repo owner decided not to spend the money: the estimate for the held-out split is $4.67, or $7.01 with a margin, made without any call.
+`exhibit answers` generates an answer to each query from retrieved chunks and has a judge mark it for faithfulness and answer relevance. It was designed for Claude models, and **it has never run on them**: the repo owner decided not to spend the money (estimate $4.67, made without any call). It has run once on free local models through Ollama, `qwen3.5:9b` answering and `gemma3:12b` judging, with the same prompts, on the 46 held-out items:
 
-So no answer was generated and no answer was judged. No answer-quality number exists. The judge is unvalidated: its agreement with a reviewer was never measured. Nothing in this repo says whether better retrieval gives better answers. [`docs/results/answer-grading.md`](docs/results/answer-grading.md) has what was built, the estimate and the checks to make before a first paid call.
+| Run | Judged | Errors | Faithfulness | Answer relevance | Both |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| keyword | 45 | 1 | 44 (97.8%) | 43 (95.6%) | 42 (93.3%) |
+| config | 45 | 1 | 45 (100.0%) | 45 (100.0%) | 45 (100.0%) |
+| gold | 39 | 7 | 37 (94.9%) | 39 (100.0%) | 37 (94.9%) |
+| none | 38 | 8 | 5 (13.2%) | 32 (84.2%) | 3 (7.9%) |
+
+`config` is the recommended config, `gold` hands over the gold spans and `none` hands over nothing. Errors are judge responses that break its own rules, not fails.
+
+What this shows: the judge tells answers written from passages apart from answers written without any. What it does not show: whether better retrieval gives better answers. Faithfulness here means "supported by the passages the generator was handed", so an answer drawn from the wrong passages still passes, and keyword scores as high as gold. Checked against a stronger model's blind labels (`claude-opus-5-5`, a model, not a person) on 40 answers, the judge passed all 7 answers given passages that the labeller failed. The keyword and config runs differ by 3 answers, within the noise of 46 items. These numbers describe a 9B and a 12B local model, not the Claude models. [`docs/results/answer-grading.md`](docs/results/answer-grading.md) has the validation, the errors, wall times and the commands. Every response is committed, so a re-run makes no model call.
 <!-- /numbers -->
 
 ## Limitations
@@ -180,7 +189,7 @@ So no answer was generated and no answer was judged. No answer-quality number ex
 **The measurements**
 
 - The required gate covers keyword search only. The local gate on the recommended config is not enforced, and its baseline is specific to one machine's MPS device.
-- Answer grading was never run. Retrieval is the only thing measured.
+- Answer grading ran only on a 9B and a 12B local model. Its faithfulness criterion checks support by the passages handed over, not correctness, and the local judge passed every answer given passages that a stronger model's labels failed. It says nothing about retrieval quality. Retrieval is the only thing measured.
 - At chunk size 2000 the reranker truncates most pairs (77.7% on the held-out split, 78.6% on the tuning split), so it ranks those chunks without seeing their ends.
 - Relevance is yes or no and depends on one threshold, half of a gold span's characters.
 - Timings are from one laptop that was shared with other work. Devices were compared only for the smaller embedding model.
